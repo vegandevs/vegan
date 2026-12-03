@@ -17,3 +17,41 @@ expect_equal(diversity(counts, "invsimpson"),
              c(even = 2, single = 1, uneven = 8/5))
 
 expect_error(diversity(c(1, -1)), "input data must be non-negative")
+
+## single vector gives the same result as the matrix/data.frame
+expect_equal(diversity(counts[3,,drop=TRUE]), unname(diversity(counts)[3]))
+
+## Cross-checks
+data(mite, mite.env)
+x <- as.matrix(mite)[1:12,] # matrix is faster than data.frame
+
+## check groups argument (names attr differs)
+expect_equivalent(diversity(mite, groups=mite.env$Shrub),
+    diversity(aggregate(mite, list(mite.env$Shrub), FUN=sum)[,-1]))
+expect_equivalent(specnumber(mite, groups=mite.env$Shrub),
+    specnumber(aggregate(mite, list(mite.env$Shrub), FUN=sum)[,-1]))
+
+## check against Rényi entropy
+expect_equal(log(specnumber(x)), unclass(renyi(x, scale=0)))
+expect_equal(diversity(x), unclass(renyi(x, scale=1)))
+expect_equal(log(diversity(x, "invsimpson")),
+             unclass(renyi(x, scale=2)))
+## ... and Tsallis entropy
+expect_equal(specnumber(x) - 1, unclass(tsallis(x, scale=0)))
+expect_equal(diversity(x), unclass(tsallis(x, scale=1)))
+expect_equal(diversity(x, "simpson"), unclass(tsallis(x, scale=2)))
+
+## Unbiased Simpson
+expect_silent(usimp <- simpson.unb(x))
+expect_true(all(usimp > diversity(x, "simpson")))
+## check against Hurlbert's direct formula
+tot <- rowSums(x)
+expect_equal(rowSums(x/tot*(tot-x)/(tot-1)), usimp)
+## Sums of expected sampling probability rarefied to 2 minus 1
+expect_equal(rowSums(drarefy(x, 2)) - 1, usimp)
+
+## fisher.alpha failed with extreme communities like one hugely
+## abundant species or species singletons (one individual each). The
+## results are meaningless, though, but will be calculated: issue #588
+expect_silent(fisher.alpha(1e10)) # one species, very abundant, 1e11 fails
+expect_warning(fisher.alpha(rep(1, 100)), "alpha arbitrarily high")
