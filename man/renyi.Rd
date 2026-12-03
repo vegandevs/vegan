@@ -91,7 +91,8 @@ renyiaccum(x, scales = c(0, 0.5, 1, 2, 4, Inf), permutations = 100,
 }
 \value{
   Function \code{renyi} returns a data frame of selected
-  indices.  Function \code{renyiaccum} with argument \code{raw = FALSE}
+  indices, or a vector if only one index is requested.  Function
+  \code{renyiaccum} with argument \code{raw = FALSE}
   returns a three-dimensional array, where the first dimension are the
   accumulated sites, second dimension are the diversity scales, and
   third dimension are the summary statistics \code{mean}, \code{stdev},
