@@ -9,4 +9,4 @@ describes how you can help.
 - To propose a documentation or code change, open a pull request on
   [GitHub](https://github.com/vegandevs/vegan/pulls). Describe the change and
   include the checks you ran. For changes to package behavior, add a regression
-  test where possible and run `R CMD check` before submitting.
+  test in `inst/tinytest/` where possible and run `R CMD check` before submitting.

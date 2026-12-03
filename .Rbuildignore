@@ -1,5 +1,6 @@
 LICENSE
 ^README\.md$
+^CONTRIBUTING\.md$
 ^\.travis\.yml$
 ^travis-tool\.sh
 ^appveyor\.yml$
