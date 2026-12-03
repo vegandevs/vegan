@@ -118,13 +118,14 @@ make dynamics graphics with `rgl.renyiaccum`.
 
 ## Value
 
-Function `renyi` returns a data frame of selected indices. Function
-`renyiaccum` with argument `raw = FALSE` returns a three-dimensional
-array, where the first dimension are the accumulated sites, second
-dimension are the diversity scales, and third dimension are the summary
-statistics `mean`, `stdev`, `min`, `max`, `Qnt 0.025` and `Qnt 0.975`.
-With argument `raw = TRUE` the statistics on the third dimension are
-replaced with individual permutation results.
+Function `renyi` returns a data frame of selected indices, or a vector
+if only one index is requested. Function `renyiaccum` with argument
+`raw = FALSE` returns a three-dimensional array, where the first
+dimension are the accumulated sites, second dimension are the diversity
+scales, and third dimension are the summary statistics `mean`, `stdev`,
+`min`, `max`, `Qnt 0.025` and `Qnt 0.975`. With argument `raw = TRUE`
+the statistics on the third dimension are replaced with individual
+permutation results.
 
 ## References
 
