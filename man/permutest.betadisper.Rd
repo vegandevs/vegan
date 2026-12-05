@@ -43,8 +43,8 @@
   dispersions. In the printed matrix, the lower triangle gives the
   two-sided p-values from the theoretical t distribution for the observed
   statistics (\code{\link[stats]{pt}}). The upper triangle gives the
-  p-values calculated from the permutation distribution for the same
-  group comparisons. An alternative to the classical comparison of group
+  two-sided permutation p-values for the same group comparisons, based
+  on the absolute t statistic. An alternative to the classical comparison of group
   dispersions, is to calculate Tukey's Honest Significant Differences
   between groups, via \code{\link{TukeyHSD.betadisper}}.
 }
