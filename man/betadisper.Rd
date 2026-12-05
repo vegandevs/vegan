@@ -192,7 +192,12 @@ betadistances(x, \dots)
   will be biased downward. This bias matters most when comparing diversity
   among treatments with small, unequal numbers of samples.  Setting
   \code{bias.adjust=TRUE} when using \code{betadisper} imposes a 
-  \eqn{\sqrt{n/(n-1)}}{sqrt(n/(n-1))} correction (Stier et al. 2013).
+  \eqn{\sqrt{n/(n-1)}}{sqrt(n/(n-1))} correction (Stier et al. 2013)
+  to each distance, where \eqn{n} is the size of its group and must be
+  greater than one. The correction multiplies distances by about 1.12
+  for five samples and about 1.03 for twenty. Equal-sized groups receive
+  the same multiplier; when group sizes differ, the smaller group
+  receives the larger adjustment.
 }
 \value{
   The \code{anova} method returns an object of class \code{"anova"}
