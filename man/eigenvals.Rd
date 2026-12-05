@@ -73,7 +73,7 @@ eigenvals(x, ...)
   \code{\link{capscale}} the function returns the both constrained and
   unconstrained eigenvalues concatenated in one vector, but the partial
   component will be ignored. However, with argument 
-  \code{constrained = TRUE} only constrained eigenvalues are returned. 
+  \code{model = "constrained"} only constrained eigenvalues are returned.
 
   The \code{summary} of \code{eigenvals} result returns eigenvalues,
   proportion explained and cumulative proportion explained. In a
@@ -127,6 +127,9 @@ mod <- cca(varespec ~ Al + P + K, varechem)
 ev <- eigenvals(mod)
 ev
 summary(ev)
+
+## Percentage of the inertia represented by all ordination axes
+100 * summary(ev)["Proportion Explained", ]
 
 ## Percentage of constrained inertia for each constrained axis
 100 * summary(eigenvals(mod, model = "constrained"))["Proportion Explained", ]
