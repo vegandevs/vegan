@@ -76,7 +76,12 @@ eigenvals(x, ...)
   \code{constrained = TRUE} only constrained eigenvalues are returned. 
 
   The \code{summary} of \code{eigenvals} result returns eigenvalues,
-  proportion explained and cumulative proportion explained. The result
+  proportion explained and cumulative proportion explained. In a
+  constrained ordination, \code{summary(eigenvals(x))} expresses each
+  axis as a proportion of the sum of the constrained and unconstrained
+  eigenvalues. With \code{model = "constrained"}, the proportions are
+  relative to the constrained inertia alone. Both calculations exclude
+  the inertia of any conditioning variables. The result
   object can have some negative eigenvalues (\code{\link{wcmdscale}},
   \code{\link{dbrda}}, \code{\link{pcnm}}) which correspond to
   imaginary axes of Euclidean mapping of non-Euclidean distances
@@ -123,7 +128,10 @@ ev <- eigenvals(mod)
 ev
 summary(ev)
 
-## choose which eignevalues to return
+## Percentage of constrained inertia for each constrained axis
+100 * summary(eigenvals(mod, model = "constrained"))["Proportion Explained", ]
+
+## Choose which eigenvalues to return
 eigenvals(mod, model = "unconstrained")
 }
 \keyword{ multivariate }
