@@ -40,7 +40,11 @@
   setting argument \code{pairwise} to \code{TRUE}. A classical t test
   is performed on the pairwise group dispersions. This is combined with a
   permutation test based on the t statistic calculated on pairwise group
-  dispersions. An alternative to the classical comparison of group
+  dispersions. In the printed matrix, the lower triangle gives the
+  two-sided p-values from the theoretical t distribution for the observed
+  statistics (\code{\link[stats]{pt}}). The upper triangle gives the
+  two-sided permutation p-values for the same group comparisons, based
+  on the absolute t statistic. An alternative to the classical comparison of group
   dispersions, is to calculate Tukey's Honest Significant Differences
   between groups, via \code{\link{TukeyHSD.betadisper}}.
 }
@@ -87,6 +91,10 @@ anova(mod)
 
 ## Permutation test for F
 pmod <- permutest(mod, permutations = 99, pairwise = TRUE)
+
+## Three groups: read both triangles for the same pairwise comparisons
+groups3 <- factor(rep(c("A", "B", "C"), each = 8))
+permutest(betadisper(dis, groups3), permutations = 99, pairwise = TRUE)
 
 ## Tukey's Honest Significant Differences
 (mod.HSD <- TukeyHSD(mod))
