@@ -84,15 +84,15 @@
     sol$terminfo <- ordiTerminfo(d, data)
     ## Handle untestable models before generating permutations.
     if (sol$CA$rank < 0L)
-        stop("The centered model matrix leaves negative residual degrees of freedom",
+        stop("the centered model matrix leaves negative residual degrees of freedom",
              call. = FALSE)
     if (sol$CA$rank == 0L || is.null(sol$CCA)) {
         if (permustat == "pseudo-F") {
             if (sol$CA$rank == 0L)
-                warning("No residual degrees of freedom for the pseudo-F test",
+                warning("no residual degrees of freedom for the pseudo-F test",
                         call. = FALSE)
             else
-                warning("No estimable constraints for the pseudo-F test",
+                warning("no estimable constraints for the pseudo-F test",
                         call. = FALSE)
         }
         perm <- matrix(integer(), nrow = 0L, ncol = NROW(lhs))

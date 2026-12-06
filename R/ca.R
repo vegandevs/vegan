@@ -1,6 +1,6 @@
 `ca` <- function(X, ...) {
   if (inherits(X, "formula")) {
-    stop("Argument 'X' was supplied a formula, which is not supported by 'ca()'",
+    stop("argument 'X' was supplied a formula, which is not supported by 'ca'",
     call. = FALSE)
   }
   ord <- cca(X = X, ...)
