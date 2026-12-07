@@ -132,21 +132,21 @@ expect_equal(permustats(ano)$permutations, permustats(ref)$permutations)
 observation <- factor(seq_len(nrow(dune6)))
 expect_warning(ado <- adonis2(d6 ~ observation,
                              permutations = stop("unexpected permutation request")),
-               "No residual degrees of freedom")
+               "no residual degrees of freedom")
 expect_equal(ado$Df, c(5, 0, 5))
 expect_true(all(is.na(ado$F) & is.na(ado$`Pr(>F)`)))
 expect_null(attr(ado, "F.perm"))
 
 expect_warning(ado <- adonis2(d6 ~ trend + Condition(trend),
                              permutations = stop("unexpected permutation request")),
-               "No estimable constraints")
+               "no estimable constraints")
 expect_equal(ado$Df, c(0, 4, 5))
 expect_true(all(is.na(ado$`Pr(>F)`)))
 expect_null(attr(ado, "F.perm"))
 
 expect_warning(ado <- adonis2(d6 ~ observation + Condition(observation),
                              permutations = perm6),
-               "No residual degrees of freedom")
+               "no residual degrees of freedom")
 expect_equal(ado$Df, c(0, 0, 5))
 
 ## Duplicated terms have zero marginal df and the other test is unchanged.
@@ -154,7 +154,7 @@ duplicate <- trend
 for (p in list(perm6, perm6[1, , drop = FALSE])) {
     expect_warning(ado <- adonis2(d6 ~ trend + duplicate + group,
                                  permutations = p, by = "margin"),
-                   "Marginal tests have zero degrees of freedom for .*trend.*duplicate")
+                   "marginal tests have zero degrees of freedom for .*trend.*duplicate")
     expect_equal(ado$Df[1:2], c(0, 0))
     expect_true(all(is.na(ado$F[1:2]) & is.na(ado$`Pr(>F)`[1:2])))
     ref <- adonis2(d6 ~ trend + group, permutations = p, by = "margin")
@@ -165,7 +165,7 @@ for (p in list(perm6, perm6[1, , drop = FALSE])) {
 }
 expect_warning(ado <- adonis2(d6 ~ trend + duplicate,
                              permutations = perm6, by = "margin"),
-               "Marginal tests have zero degrees of freedom")
+               "marginal tests have zero degrees of freedom")
 expect_true(all(is.na(ado$F) & is.na(ado$`Pr(>F)`)))
 expect_null(attr(ado, "F.perm"))
 
