@@ -20,8 +20,15 @@
             setBlocks(perm) <- strata
     }
     ## now 'perm' is either a how() or a matrix
-    if (inherits(perm, "how"))
-        perm <- shuffleSet(N, control = perm)
+    if (inherits(perm, "how")) {
+        if (getNperm(perm) > 0) {
+            perm <- shuffleSet(N, control = perm)
+        } else {     # no permutations: return 0-row matrix
+            perm <- structure(matrix(0L, 0L, N),
+                        control = how(nperm = 0, within = Within("none")),
+                        class = c("permutationMatrix", "matrix"))
+        }
+    }
     else { # matrix: check that it *strictly* integer
         if(!is.integer(perm) && !all(perm == round(perm)))
            stop("permutation matrix must be strictly integers: use round()")
