@@ -83,22 +83,14 @@
     sol$terms <- d$terms
     sol$terminfo <- ordiTerminfo(d, data)
     ## Handle untestable models before generating permutations.
-    if (sol$CA$rank < 0L)
+    if (sol$CA$rank < 0L) # is this possible? in which way?
         stop("the centered model matrix leaves negative residual degrees of freedom",
              call. = FALSE)
     if (sol$CA$rank == 0L || is.null(sol$CCA)) {
-        if (permustat == "pseudo-F") {
-            if (sol$CA$rank == 0L)
-                warning("no residual degrees of freedom for the pseudo-F test",
-                        call. = FALSE)
-            else
-                warning("no estimable constraints for the pseudo-F test",
-                        call. = FALSE)
-        }
-        perm <- matrix(integer(), nrow = 0L, ncol = NROW(lhs))
-    } else {
-        perm <- getPermuteMatrix(permutations, NROW(lhs), strata = strata)
+        permutations <- 0
     }
+
+    perm <- getPermuteMatrix(permutations, NROW(lhs), strata = strata)
     out <- anova(sol, permutations = perm, by = by,
                  parallel = parallel, permustat = permustat, groups = groups)
     ## attributes will be lost when adding a new column

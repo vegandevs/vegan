@@ -130,23 +130,22 @@ expect_equal(permustats(ano)$permutations, permustats(ref)$permutations)
 
 ## Undefined overall tests leave the permutation argument unevaluated.
 observation <- factor(seq_len(nrow(dune6)))
-expect_warning(ado <- adonis2(d6 ~ observation,
-                             permutations = stop("unexpected permutation request")),
-               "no residual degrees of freedom")
+ado <- adonis2(d6 ~ observation,
+               permutations = stop("unexpected permutation request"))
 expect_equal(ado$Df, c(5, 0, 5))
 expect_true(all(is.na(ado$F) & is.na(ado$`Pr(>F)`)))
 expect_null(attr(ado, "F.perm"))
 
-expect_warning(ado <- adonis2(d6 ~ trend + Condition(trend),
-                             permutations = stop("unexpected permutation request")),
-               "no estimable constraints")
+expect_message(ado <- adonis2(d6 ~ trend + Condition(trend),
+     permutations = stop("unexpected permutation request")),
+     "aliased because they were redundant")
 expect_equal(ado$Df, c(0, 4, 5))
 expect_true(all(is.na(ado$`Pr(>F)`)))
 expect_null(attr(ado, "F.perm"))
 
-expect_warning(ado <- adonis2(d6 ~ observation + Condition(observation),
-                             permutations = perm6),
-               "no residual degrees of freedom")
+expect_message(ado <- adonis2(d6 ~ observation + Condition(observation),
+                              permutations = perm6),
+               "aliased because they were redundant")
 expect_equal(ado$Df, c(0, 0, 5))
 
 ## Duplicated terms have zero marginal df and the other test is unchanged.
