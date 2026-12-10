@@ -10,7 +10,9 @@ data(mite, mite.env) # more variable marginal totals to see cca re-weighting
 ## give the same result as getFcore. I considered switching getF.c to
 ## use this algorithm, but have not done so yet: it could be faster
 ## for cca, but slower for unweighted methods (rda, dbrda, adonis2).
-source("R/getFcore.R")
+Fcore <- file.path(path.package("vegan"), "tinytest", "R", "getFcore.R")
+if (file.exists(Fcore)) {
+source(Fcore)
 perm <- shuffleSet(nrow(mite), 19)
 mod <- cca(mite ~ Condition(Topo + Shrub) + WatrCont + SubsDens, mite.env)
 expect_silent(ano <- anova(mod, permutations = perm))
@@ -18,6 +20,7 @@ proto <- getFcore(mod, perm) # returns F-values
 expect_equal(drop(permustats(ano)$permutations), proto)
 xproto <- XgetFcore(mod, perm)
 expect_equal(drop(permustats(ano)$permutations), xproto)
+}
 
 perm <- shuffleSet(nrow(dune), 49)
 ### All anova methods run smoothly
