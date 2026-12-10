@@ -109,10 +109,21 @@ perm6 <- rbind(c(2L, 4L, 1L, 6L, 3L, 5L),
 for (by in list(NULL, "terms", "margin", "onedf")) {
     expect_message(ado <- adonis2(d6 ~ group + wide, permutations = perm6, by = by),
                    "Some constraints or conditions were aliased")
+    expect_message(adb <- anova(dbrda(d6 ~ group + wide),
+                               permutations = perm6, by = by),
+                   "Some constraints or conditions were aliased")
+    expect_message(ard <- anova(rda(dune6 ~ group + wide),
+                               permutations = perm6, by = by),
+                   "Some constraints or conditions were aliased")
+    expect_equal(permustats(adb)$permutations, permustats(ado)$permutations)
+    expect_equal(permustats(ard)$permutations, permustats(ado)$permutations)
     ref <- adonis2(d6 ~ group + trend, permutations = perm6, by = by)
     expect_equal(unname(as.matrix(ado)), unname(as.matrix(ref)))
     expect_equal(unname(permustats(ado)$permutations),
                  unname(permustats(ref)$permutations))
+    dref <- anova(dbrda(d6 ~ group + trend), permutations = perm6, by = by)
+    expect_equal(permustats(ard)$permutations, permustats(dref)$permutations)
+    rref <- anova(rda(dune6 ~ group + trend), permutations = perm6, by = by)
 }
 
 ## Both the conditions and the combined model have wide QR matrices.
@@ -122,7 +133,11 @@ ref <- adonis2(d6 ~ group + Condition(trend), permutations = perm6)
 expect_equal(as.matrix(ado), as.matrix(ref))
 expect_equal(permustats(ado)$permutations, permustats(ref)$permutations)
 
-mod <- suppressMessages(cca(dune6 ~ group + Condition(wide)))
+dref <- anova(dbrda(d6 ~ group + Condition(trend)), permutations = perm6)
+expect_equal(permustats(dref)$permutations, permustats(ref)$permutations)
+
+expect_message(mod <- cca(dune6 ~ group + Condition(wide)),
+               "were aliased")
 ano <- anova(mod, permutations = perm6)
 ref <- anova(cca(dune6 ~ group + Condition(trend)), permutations = perm6)
 expect_equal(as.matrix(ano), as.matrix(ref))
@@ -168,7 +183,7 @@ expect_warning(ado <- adonis2(d6 ~ trend + duplicate,
 expect_true(all(is.na(ado$F) & is.na(ado$`Pr(>F)`)))
 expect_null(attr(ado, "F.perm"))
 
-### 'by' special cases
+### 'by' special cases and anovaCCAlist
 m0 <- cca(dune ~ 1, dune.env)
 m1 <- cca(dune ~ Management, dune.env)
 m2 <- update(m1, . ~ . + Moisture, dune.env)
@@ -177,6 +192,12 @@ anolist <- anova(m0, m1, m2, permutations = perm)
 expect_equal(permustats(anoterm)$permutations,
              permustats(anolist)$permutations,
              info = "anova(..., by='term') matches anova(<list>)")
+## overfitted largest model
+expect_message(mover <- cca(dune ~  .^2, dune.env), "model is overfitted")
+ano <- anova(m0, m1, m2, mover)
+expect_true(all(is.na(ano$F)))
+expect_true(all(is.na(ano$`Pr(>F)`)))
+
 data(varespec, varechem)
 perm <- shuffleSet(nrow(varespec), 49)
 mod <- cca(varespec ~ Al + P + K, varechem)
