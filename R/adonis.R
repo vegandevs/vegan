@@ -83,7 +83,7 @@
     rhs <- model.matrix(formula, data) # and finally the model.matrix
     assign <- attr(rhs, "assign") ## assign attribute
     sol$terminfo$assign <- assign[assign > 0]
-    rhs <- rhs[,-1, drop=FALSE] # remove the (Intercept) to get rank right
+    rhs <- rhs[, assign != 0L, drop=FALSE] # remove the (Intercept)
     rhs <- scale(rhs, scale = FALSE, center = TRUE) # center
     qrhs <- qr(rhs)
     ## input lhs should always be dissimilarities
