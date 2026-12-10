@@ -218,6 +218,34 @@ mat <- matrix(c(mod$CCA$rank, 0, mod$tot.chi, 0, NA, NA, NA, NA),
               nrow=2, ncol=4)
 expect_equal(unname(as.matrix(anova(mod))), mat)
 
+## Explicit (redundant) zero-intercept '~ 0 + x' gives equivalent
+## results with standard '~ x', but handling of factors differ (fails
+## in vegan 2.7-8, but OK in 2.8-x, issue #818).
+expect_silent(m <- rda(dune ~ Management + Moisture, dune.env))
+expect_message(m0 <- rda(dune ~ 0 + Management + Moisture, dune.env),
+               "constraints or conditions were aliased")
+expect_equal(procrustes(m0, m)$ss, 0)
+expect_equal(procrustes(m0, m, scores="lc")$ss, 0)
+expect_equal(procrustes(m0, m, scores="species")$ss, 0)
+expect_equal(procrustes(m0, m, scores="cn")$ss, 0)
+## biplot scores differ because factors are treated differently
+expect_false(all(rownames(scores(m0, display="bp")) ==
+             rownames(scores(m, display="bp"))))
+expect_false(nrow(coef(m0)) == nrow(coef(m)))
+perm <- shuffleSet(20, 9)
+expect_equal(as.matrix(anova(m0, permutations=perm)),
+             as.matrix(anova(m, permutations=perm)))
+expect_equal(as.matrix(anova(m0, permutations=perm, by="term")),
+             as.matrix(anova(m, permutations=perm, by="term")))
+expect_false(all(rownames(anova(m0, permutations=perm, by="onedf")) ==
+                 rownames(anova(m, permutations=perm, by="onedf"))))
+## adonis2 fails in CRAN release 2.7.8: issue #818
+expect_silent(m <- adonis2(dune ~ Management, dune.env, permutations = perm))
+expect_message(m0 <- adonis2(dune ~ 0 + Management, dune.env,
+                             permutations = perm),
+               "constraints or conditions were aliased")
+expect_equal(as.matrix(m0), as.matrix(m)) # fails in 2.7.8
+
 ### cca as a weigthed RDA of Chi-square standardized data
 if (packageVersion("vegan") >= "2.8") { # export ordConstrained
 mod <- cca(dune ~ Moisture + Management, dune.env)
