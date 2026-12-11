@@ -36,9 +36,8 @@
                                 parallel = parallel)
             attr(sol, "Random.seed") <- seed
             attr(sol, "control") <- control
-            if (test == "parametric") {
-                big <- which.max(sapply(object, function(z)
-                    length(labels(terms(z)))))
+            if (test == "parametric" && sol$ResDf[nrow(sol)] > 0) {
+                big <- nrow(sol)
                 sol <- anovaCCAparametric(object[[big]], sol)
             }
             return(sol)

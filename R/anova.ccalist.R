@@ -67,6 +67,11 @@
     big <- which.min(resdf)
     scale <- resdev[big]/resdf[big]
     fval <- changedev/df/scale
+    ## if big model has zero resdf, testing cannot be done
+    if (resdf[big] == 0) {
+        fval[] <- NA
+        nperm <- 0
+    }
     ## Collect permutation results: denominator of F varies in each
     ## permutation.
     if (nperm > 0) {
@@ -103,9 +108,13 @@
     ## Collect header information
     formulae <- sapply(object,
                        function(z) deparse(formula(z), width.cutoff = 500))
-    head <- paste0("Permutation tests for ", method, " under ",
-                  mods[[big]]$model, " model\n",
-                  howHead(attr(permutations, "control")))
+    if (resdf[big] > 0)
+        head <- paste0("Permutation tests for ", method, " under ",
+                       mods[[big]]$model, " model\n",
+                       howHead(attr(permutations, "control")))
+    else
+        head <- c("Largest model has no residual degrees of freedom:",
+                  "testing is impossible\n")
     topnote <- paste("Model ", format(1L:nmodels), ": ", formulae,
                      sep = "", collapse = "\n")
     if (varname == "SumOfSqs")

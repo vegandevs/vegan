@@ -101,7 +101,7 @@
     Df <- sapply(mods, function(x) x$df[2]) - dfbig
     zero.df <- Df == 0
     if (any(zero.df))
-        warning("Marginal tests have zero degrees of freedom for ",
+        warning("marginal tests have zero degrees of freedom for ",
                 paste(sQuote(trmlab[zero.df]), collapse = ", "),
                 call. = FALSE)
     test.df <- replace(Df, zero.df, NA_real_)
