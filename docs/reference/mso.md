@@ -193,7 +193,6 @@ tmat <- c(1:3)
 ## Canonical correspondence analysis (cca):
 Example.cca <- cca(X, Y)
 Example.cca <- mso(Example.cca, tmat)
-#> Set of permutations < 'minperm'. Generating entire set.
 msoplot(Example.cca)
 
 Example.cca$vario
@@ -203,7 +202,6 @@ Example.cca$vario
 
 ## Correspondence analysis (ca):
 Example.ca <- mso(cca(X), tmat)
-#> Set of permutations < 'minperm'. Generating entire set.
 msoplot(Example.ca)
 
 
