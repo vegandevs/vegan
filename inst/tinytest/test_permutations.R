@@ -12,7 +12,8 @@
 ## Permutations must be given in integer values, because they can be
 ## *truncated* to integers.
 
-expect_error(vegan:::getPermuteMatrix(matrix(sqrt(1:20)^2, 1)))
+expect_error(vegan:::getPermuteMatrix(matrix(sqrt(1:20)^2, 1)),
+             "must be strictly integer")
 
 ## (almost) tied permutation values should support null hypothesis. If
 ## all values are tied, should have P=1.
@@ -42,14 +43,16 @@ expect_equal(mso(cca(dune), dist(as.numeric(dune.env$Management)),
 expect_equivalent(ordiareatest(conf, dune.env$Management, kind="se",
                                permutations=p)$pvalues, rep(1, 4))
 ## permutest.betadisper FAILS
-expect_equal(permutest(betadisper(vegdist(dune), dune.env$Management),
-                       permutations=p)$tab[1, "Pr(>F)"], 1)
+m <- permutest(betadisper(vegdist(dune), dune.env$Management),
+                       pairwise = TRUE, permutations=p)
+expect_equal(m$tab[1, "Pr(>F)"], 1)
+expect_equal(unname(m$pairwise$permuted), rep(1, 6))
 ## permutest.cca calculates P-value only in print()
 expect_equal(summary(permustats(permutest(rda(dune ~ Management, dune.env),
                                           permutations=p)))$p, 1)
 LC <- scores(rda(dune ~ Management, dune.env), display="lc")
 expect_equal(protest(conf, LC, permutations=p)$signif, 1)
-## simper FAILS
+## simper OK after 2b01150d2 -- fixed in 2.8.0: issue #817
 d40 <- dune[, colSums(dune) > 40]
 m <- simper(d40, dune.env$Management, permutations = p)
 pvals <- sapply(m, function(x) x$p)
