@@ -129,7 +129,7 @@
         df <- apply(combin, 2, function(z) {
             length(x$distances[group == z[1]]) +
                 length(x$distance[group == z[2]]) - 2})
-        pairp <- (colSums(sweep(abs(Tstats), 2, abs(T0), '>=')) + 1) /
+        pairp <- (colSums(sweep(abs(Tstats), 2, abs(T0) - EPS, '>=')) + 1) /
             (NROW(Tstats) + 1)
         pairp <- list(observed = 2 * pt(-abs(T0), df),
                          permuted = pairp)
