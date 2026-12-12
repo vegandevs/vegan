@@ -95,7 +95,7 @@ expect_equivalent(p[c("statistic", "p")], m[c("delta","Pvalue")])
 ## ordiareatest needs plot on which area is evaluated
 mod <- cca(dune)
 plot(mod, display="sites")
-m <- ordiareatest(mod, dune.env$Management, kind = "ellipse", permutations = 99)
+m <- ordiareatest(mod, dune.env$Management, area = "ellipse", permutations = 99)
 expect_silent(sum <- summary(m))
 expect_equivalent(sum[c("statistic", "p")], m[c("areas","pvalues")])
 
