@@ -42,7 +42,7 @@ expect_equal(mso(cca(dune), dist(as.numeric(dune.env$Management)),
                  permutations=p)$vario$CA.signif, rep(1, 4))
 expect_equivalent(ordiareatest(conf, dune.env$Management, kind="se",
                                permutations=p)$pvalues, rep(1, 4))
-## permutest.betadisper FAILS
+## Within-group shuffles preserve the omnibus F and all pairwise t statistics.
 m <- permutest(betadisper(vegdist(dune), dune.env$Management),
                        pairwise = TRUE, permutations=p)
 expect_equal(m$tab[1, "Pr(>F)"], 1)

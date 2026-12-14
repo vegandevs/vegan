@@ -67,6 +67,70 @@ expect_silent(sum <- summary(permustats(p)))
 expect_equivalent(unlist(sum[c("statistic", "p")]),
                   p$tab[1,c("F","Pr(>F)")])
 
+## Permute signed deviations in one dimension and recompute distances.
+## The second ordering only reorders observations within each group.
+y <- c(0, 1, 4, 10, 14, 23)
+group <- gl(2, 3)
+idx <- rbind(c(1, 4, 2, 3, 5, 6), c(3, 2, 1, 6, 5, 4))
+expected <- c(centroid = 25/46, median = 25/34)
+for (type in names(expected)) {
+    m <- betadisper(dist(y), group, type = type)
+    p <- permutest(m, permutations = idx)
+    expect_equivalent(p$perm, c(expected[type], p$statistic))
+}
+
+## The six cyclic shifts give two F statistics as large as the observed F.
+## Count the identity once whether permute includes it in the set or not.
+m <- betadisper(dist(y), group, type = "centroid")
+design <- how(within = Within(type = "series"), complete = TRUE)
+ref <- permutest(m, permutations = design, pairwise = TRUE)
+expect_equal(ref$tab[1, "Pr(>F)"], 2/6)
+expect_equivalent(summary(permustats(ref))$p[2], ref$pairwise$permuted)
+## Saved results from the scalar-distance test had their own t
+## distribution. Their summaries retain the original two-tailed count.
+old <- ref
+old$pairwise$nperm <- NULL
+old$perm[, 2] <- c(-100, 100, -100, 100, -100)
+expect_equal(summary(permustats(old))$p[2], 5/6)
+setObserved(design) <- TRUE
+for (perms in list(design, allPerms(length(y), control = design))) {
+    p <- permutest(m, permutations = perms, pairwise = TRUE)
+    expect_equal(nrow(p$perm), 6L)
+    expect_equal(p$tab[1, "Pr(>F)"], ref$tab[1, "Pr(>F)"])
+    expect_equal(p$pairwise$permuted, ref$pairwise$permuted)
+    expect_equal(permustats(p), permustats(ref))
+}
+
+## shuffleSet can sample from an enumeration that includes the identity.
+## A sampled set still uses the Monte Carlo correction.
+setComplete(design) <- FALSE
+sampled <- shuffleSet(length(y), nset = 3, control = design)
+p <- permutest(m, permutations = sampled)
+expect_equivalent(p$tab[1, "Pr(>F)"],
+                  (sum(p$perm >= p$statistic - sqrt(.Machine$double.eps)) + 1) / 4)
+
+## For three groups, each supplied permutation can exchange one pair
+## while leaving the third group fixed. Here no draw exchanges 1 and 3.
+m <- betadisper(dist(c(y, 20, 22, 32)), gl(3, 3))
+idx <- matrix(rep(seq_len(9), 3), nrow = 3, byrow = TRUE)
+idx[1, c(1, 4)] <- c(4, 1)
+idx[2, c(2, 5)] <- c(5, 2)
+idx[3, c(4, 7)] <- c(7, 4)
+p <- permutest(m, permutations = idx, pairwise = TRUE)
+ps <- permustats(p)
+expect_silent(s <- summary(ps))
+expect_equivalent(s$p[-1], p$pairwise$permuted)
+ab <- p$perm[1:2, 2]
+expect_equivalent(s$means[2], mean(ab))
+expect_equivalent(summary(ps, alternative = "less")$p[2],
+                  (1 + sum(ab <= p$statistic[2] + sqrt(.Machine$double.eps))) / 3)
+expect_equivalent(density(ps, which = 2)$y, density(c(p$statistic[2], ab))$y)
+expect_equivalent(qqnorm(ps, which = 2, observed = FALSE, plot.it = FALSE)$y,
+                  sort(ab))
+parts <- lapply(list(1:2, 3), function(i)
+    permustats(permutest(m, permutations = idx[i, , drop = FALSE], pairwise = TRUE)))
+expect_equal(do.call(c, parts), ps)
+
 ## protest
 mod1 <- cca(dune ~ Moisture + Management, dune.env)
 mod2 <- cca(dune ~ A1 + Moisture + Management + Use, dune.env)
