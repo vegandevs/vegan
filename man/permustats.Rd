@@ -82,7 +82,13 @@ permustats(x, ...)
   \eqn{p}-value is evaluated with the observed statistic. The
   intervals and the \eqn{p}-value are evaluated with the same test
   direction as in the original test, but this can be changed with
-  argument \code{alternative}. Several \code{permustats} objects can
+  argument \code{alternative}. For pairwise comparisons from
+  \code{\link{permutest.betadisper}}, the two-sided test counts
+  absolute permuted \eqn{t} values at least as large as the absolute
+  observed value. With two groups this uses the equivalent omnibus
+  \eqn{F} comparison, including its tolerance for ties. Summaries and
+  univariate plots use the permutations available for each pair.
+  Several \code{permustats} objects can
   be combined with \code{c} function. The \code{c} function checks
   that statistics are equal, but performs no other sanity tests.
 
@@ -128,7 +134,9 @@ permustats(x, ...)
   observed statistics, \code{permutations} as a matrix with a row for
   each permutation and each statistic as a column, and
   \code{alternative} which contains text defining the character of the
-  test (\code{"two.sided"}, \code{"less"} or \code{"greater"}). The
+  test (\code{"two.sided"}, \code{"less"} or \code{"greater"}).
+  For \code{permutest.betadisper}, \code{pairwise.tested} indicates
+  which group pairs had a permutation test result. The
   \code{\link{qqnorm}} and \code{\link{density}} methods return their
   standard result objects.
 }
@@ -155,7 +163,7 @@ boxplot(perm, scale=TRUE, lty=1, pch=16, cex=0.6, col="hotpink", ylab="SES")
 abline(h=0, col="skyblue")
 ## example of multiple types of statistic
 mod <- with(dune.env, betadisper(vegdist(dune), Management))
-pmod <- permutest(mod, nperm = 99, pairwise = TRUE)
+pmod <- permutest(mod, permutations = 99, pairwise = TRUE)
 perm <- permustats(pmod)
 summary(perm, interval = 0.90)
 }

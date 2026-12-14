@@ -144,6 +144,10 @@ betadistances(x, \dots)
   negative Eigenvalues are produced, we must correct for these imaginary
   distances.
 
+  Principal-coordinate axes are retained when the absolute eigenvalue
+  exceeds the largest eigenvalue times the square root of machine
+  precision. This makes the choice of axes independent of distance units.
+
   The distance to its centroid of a point is \deqn{z_{ij}^c =
   \sqrt{\Delta^2(u_{ij}^+, c_i^+) - \Delta^2(u_{ij}^-, c_i^-)},}{z[ij]^c
   = sqrt(Delta^2(u[ij]^+, c[i]^+) - Delta^2(u[ij]^-, c[i]^-)),} where
@@ -164,9 +168,9 @@ betadistances(x, \dots)
   To test if one or more groups is more variable than the others, ANOVA
   of the distances to group centroids can be performed and parametric
   theory used to interpret the significance of \eqn{F}. An alternative is to
-  use a permutation test. \code{\link{permutest.betadisper}} permutes model
-  residuals to generate a permutation distribution of \eqn{F} under the Null
-  hypothesis of no difference in dispersion between groups.
+  use a permutation test. \code{\link{permutest.betadisper}} permutes the
+  centred principal-coordinate vectors, refits the group centres, and
+  recalculates the distances and \eqn{F} for each permutation.
 
   Pairwise comparisons of group mean dispersions can also be performed
   using \code{\link{permutest.betadisper}}. An alternative to the classical
@@ -240,12 +244,11 @@ betadistances(x, \dots)
   prior to performing the analysis.
 }
 \section{Warning}{
-  Stewart Schultz noticed that the permutation test for
-  \code{type="centroid"} had the wrong type I error and was
-  anti-conservative. As such, the default for \code{type} has been
-  changed to \code{"median"}, which uses the spatial median as the group
-  centroid. Tests suggests that the permutation test for this type of
-  analysis gives the correct error rates.
+  The default was changed from \code{"centroid"} to \code{"median"}
+  after Stewart Schultz found that the earlier permutation test was
+  anti-conservative for distances to centroids. That test permuted
+  residuals from the ANOVA of distances. The current permutation
+  procedure is described in \code{\link{permutest.betadisper}}.
 }
 \references{
   Anderson, M.J. (2006) Distance-based tests for homogeneity of
