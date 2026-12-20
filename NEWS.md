@@ -14,7 +14,9 @@
   interactions, fitted polynomial and scaling transformations, built-in
   pairwise and reference comparisons, custom linear
   equations, joint comparisons and multiple-testing adjustments for `rda`,
-  `cca`, `dbrda` and `capscale` models. It accounts for rounding in profile means
+  `cca`, `dbrda` and `capscale` models. It reuses permutation results for
+  identical contrasts within a call and counts all requested comparisons
+  when adjusting p-values. It accounts for rounding in profile means
   when determining the degrees of freedom for a comparison. It warns
   if a contrast becomes confounded with other model effects after
   permutation. If no contrast is estimable in any permutation, the

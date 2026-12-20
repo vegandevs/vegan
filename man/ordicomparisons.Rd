@@ -137,8 +137,15 @@ List entries are resolved individually, so a single list can contain both
 within-group and explicit profile-row comparisons. The within-group results
 appear first. The profile-row results have missing values in grouping columns.
 
-Each requested comparison is tested separately by default. With
-\code{joint = TRUE}, the function tests the comparisons together.
+By default, the table has one row for each requested comparison.
+For example, in the additive model \code{y ~ treatment + site},
+the treatment difference is the same at every site. With
+\code{by = "site"}, the table shows the result for each site.
+When several rows specify the same contrast, \code{ordicomparisons}
+runs the test once. All rows count when adjusting p-values.
+
+With \code{joint = TRUE}, the function tests all requested comparisons
+together, including those from different groups.
 The number of independent contrasts determines the degrees of freedom
 for the joint test. Separate tests share one validated
 permutation matrix. The \code{parallel} argument is passed to each individual
@@ -162,9 +169,8 @@ explained by the comparison divided by the sum of the positive
 eigenvalues, before accounting for any \code{Condition} terms.
 
 If the model forces a difference to be zero for every possible set of
-coefficients, there is no hypothesis to test. For example, in the
-additive model \code{y ~ treatment + site}, the treatment difference
-is the same at every site. Comparing two such differences gives the
+coefficients, there is no hypothesis to test. For example, comparing
+the treatment differences at two sites in the additive model above gives the
 error \sQuote{comparison has rank zero}. In a joint test this comparison
 adds no degrees of freedom. The function allows for rounding errors in
 the profile means when identifying these cases. An estimated difference

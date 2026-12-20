@@ -413,6 +413,11 @@ ordicomparisons(isc, comparison = "trt.vs.ctrl",
             permutations = iper)
 @
 
+If we fitted \code{iY ~ treatment + habitat}, treatment differences
+would be the same in both habitats. With \code{by = "habitat"}, we
+would get two tests and four rows. All four rows would count when
+adjusting $p$-values. Omit \code{by} to report each comparison once.
+
 More than one variable may be named in \code{by}; each observed
 combination becomes a group. Other model variables that vary within
 those groups are still listed under \code{Averaged over}.

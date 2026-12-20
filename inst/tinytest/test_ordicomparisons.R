@@ -525,6 +525,31 @@ mixed.tab <- anova(imod, "trt", mixed.spec, NULL, NULL, "season",
                    by = "contrast", permutations = iper)
 expect_equal(mixed.tab$F, mixed$F)
 expect_identical(tail(rownames(mixed.tab), 1L), "between")
+
+## In an additive model each treatment contrast is the same in both
+## seasons. The last row requests the first contrast by profile number.
+add.Y <- Y + 10 * (idat$trt == "B")
+add.mod <- rda(add.Y ~ trt + season, data = idat)
+add.ref <- ordicomparisons(add.mod, "trt", permutations = iper)
+add.spec <- list(within = "pairwise", again = "b2-b1")
+add.cmp <- ordicomparisons(add.mod, "trt", add.spec, by = "season",
+                           permutations = iper, adjust = "holm")
+add.rows <- c(1:3, 1:3, 1L)
+add.L <- attr(add.cmp, "comparison.matrices")$comparisons
+expect_identical(vegan:::.comparisonIndex(add.L), add.rows)
+expect_identical(add.cmp$season, mixed$season)
+expect_identical(add.cmp$Comparison,
+                 c(paste0("within: ", iby$Comparison), "again"))
+expect_equal(add.cmp$F, add.ref$F[add.rows])
+expect_equal(add.cmp[["Pr(>F).adj"]],
+             p.adjust(add.ref[["Pr(>F)"]][add.rows], "holm"))
+interaction.L <- attr(iby, "comparison.matrices")$comparisons
+expect_identical(vegan:::.comparisonIndex(interaction.L), seq_len(nrow(iby)))
+
+## Adjacent doubles can have the same decimal representation.
+near.L <- list(matrix(c(1, 1), 1), matrix(c(1, 1 + .Machine$double.eps), 1))
+expect_identical(vegan:::.comparisonIndex(near.L[c(1, 2, 1)]), c(1L, 2L, 1L))
+
 mixed.nested <- ordicomparisons(isc,
     list(plan = list(within = "pairwise",
                      between = c(b1 = -1, b2 = 0, b3 = 0, b4 = 1, b5 = 0, b6 = 0))),
@@ -1282,6 +1307,20 @@ expect_equal(swap.stats$permutations[, 2L], numeric(3))
 expect_identical(summary(swap.stats)$p, swap.tab[["Pr(>F)"]])
 expect_true(is.na(summary(swap.stats)$z[2L]))
 expect_identical(summary(c(swap.stats, swap.stats))$p, c(1/7, NA_real_))
+
+## A repeated comparison must retain its permutation column and rank loss.
+swap.spec <- list(one = "B-A", two = "b2-b1")
+expect_warning(swap.repeat <- anova(swap.mod, "g", swap.spec, NULL, NULL,
+               "habitat", by = "contrast", permutations = swap.per, adjust = "holm"),
+               pattern = "rows 1, 3.*2 of 3.*row 2.*3 of 3")
+swap.rows <- c(1, 2, 1)
+expect_identical(rownames(swap.repeat),
+                 c("one (habitat = 1)", "one (habitat = 2)", "two"))
+expect_identical(attr(swap.repeat, "rank.loss"),
+                 attr(swap.tab, "rank.loss")[swap.rows, ])
+expect_equal(unname(attr(swap.repeat, "F.perm")),
+             unname(swap.stats$permutations[, swap.rows]))
+expect_identical(swap.repeat[["Pr(>F).adj"]], c(3/4, NA_real_, 3/4))
 
 ### In the first two permutations the two tested columns become
 ### collinear, though neither column is zero. The third is a tie.

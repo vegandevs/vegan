@@ -249,17 +249,30 @@ ordicomparisons.vegan_contrasts <-
                            L = L, group = NULL))
     }
 
+    ## All rows use the same fitted model and permutations. Reuse the
+    ## test for identical contrasts, but keep each requested result row.
+    L <- lapply(specs, `[[`, "L")
+    first <- .comparisonIndex(L)
     total <- .r2Total(fit)
     ## Only ANOVA needs the permutation statistics for all comparisons.
     F.perm <- if (.keep.perm && nrow(perm))
         matrix(NA_real_, nrow(perm), length(specs))
-    ans <- vector("list", length(specs))
+    tests <- tabs <- vector("list", length(specs))
     for (i in seq_along(specs)) {
         spec <- specs[[i]]
-        z <- .comparisonTest(fit, basis, triangular, pivot, spec$L, perm,
-                             parallel)
-        if (!is.null(F.perm))
-            F.perm[, i] <- z$F.perm
+        j <- first[i]
+        if (j == i) {
+            z <- .comparisonTest(fit, basis, triangular, pivot, spec$L, perm,
+                                 parallel)
+            if (!is.null(F.perm))
+                F.perm[, i] <- z$F.perm
+            z$F.perm <- NULL
+        } else {
+            z <- tests[[j]]
+            if (!is.null(F.perm))
+                F.perm[, i] <- F.perm[, j]
+        }
+        tests[[i]] <- z
         tab <- data.frame(Comparison = spec$label, Df = z$df,
                           Inertia = z$inertia,
                           R2 = z$inertia / total,
@@ -272,11 +285,11 @@ ordicomparisons.vegan_contrasts <-
             names(group) <- labels[-seq_along(reserved)]
             tab <- cbind(group, tab, row.names = NULL)
         }
-        ans[[i]] <- list(tab = tab, loss = z$loss)
+        tabs[[i]] <- tab
     }
-    out <- do.call(rbind, lapply(ans, `[[`, "tab"))
+    out <- do.call(rbind, tabs)
     rownames(out) <- NULL
-    loss <- do.call(rbind, lapply(ans, `[[`, "loss"))
+    loss <- do.call(rbind, lapply(tests, `[[`, "loss"))
     if (any(loss > 0L)) {
         attr(out, "rank.loss") <- loss
         .warnComparisonLoss(loss, nrow(perm))
@@ -285,8 +298,7 @@ ordicomparisons.vegan_contrasts <-
     if (adjust != "none")
         out[["Pr(>F).adj"]] <- p.adjust(out[["Pr(>F)"]], method = adjust,
                                        n = nrow(out))
-    attr(out, "comparison.matrices") <- list(
-        profiles = R, comparisons = lapply(specs, `[[`, "L"))
+    attr(out, "comparison.matrices") <- list(profiles = R, comparisons = L)
     attr(out, "contrasts") <- object
     attr(out, "model") <- fit
     attr(out, "estimable") <- rep.int(TRUE, nrow(out))
@@ -1022,6 +1034,17 @@ print.vegan_comparisons <- function(x, ...)
         }
     }
     getPermuteMatrix(permutations, n)
+}
+
+## Find the first occurrence of each contrast, ignoring its label.
+## match() on a list converts numbers to text and can round distinct
+## coefficients to the same value. Hexadecimal notation preserves them.
+.comparisonIndex <- function(L)
+{
+    if (length(L) == 1L || !anyDuplicated(lapply(L, as.vector)))
+        return(seq_along(L))
+    keys <- vapply(L, function(x) paste(sprintf("%a", x), collapse = " "), "")
+    match(keys, keys)
 }
 
 .comparisonTest <- function(object, basis, triangular, pivot, L, permutations,
