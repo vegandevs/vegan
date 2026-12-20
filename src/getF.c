@@ -458,9 +458,36 @@ SEXP do_getF(SEXP perms, SEXP E, SEXP QR, SEXP QZ,  SEXP effects,
 	    F77_CALL(dqrdc2)(qr, &nr, &nr, &nx, &qrtol, &qrank,
 	       qraux, pivot, qrwork);
 	}
-	if (COMPARISON && qrank == 0) {
-	    if (PARTIAL)
-		rans[k + nterms * nperm] = getEV(rY, nr, nc, DISTBASED);
+	/* A single pseudo-F needs only the two inertias. Split Q'Y at
+	 * the fitted rank to avoid subtracting nearly equal totals.
+	 * For distances use the signed diagonal of Q'GQ. */
+	if (!FIRST && nterms == 1) {
+	    if (qrank == 0) {
+		rans[k + nperm] = getEV(rY, nr, nc, DISTBASED);
+		continue;
+	    }
+	    qrkind = QTY;
+	    double *response = rY;
+	    if (DISTBASED) {
+		for (i = 0; i < nc; i++)
+		    F77_CALL(dqrsl)(qr, &nr, &nr, &qrank, qraux, rY + i*nr,
+				    dummy, fitted + i*nr, dummy, dummy, dummy,
+				    &qrkind, &info);
+		transpose(fitted, transY, nr, nr);
+		response = transY;
+	    }
+	    int nres = nr - qrank;
+	    for (i = 0; i < nc; i++) {
+		F77_CALL(dqrsl)(qr, &nr, &nr, &qrank, qraux, response + i*nr,
+				dummy, qty, dummy, dummy, dummy, &qrkind, &info);
+		if (DISTBASED) {
+		    rans[k + (i < qrank ? 0 : nperm)] += qty[i];
+		} else {
+		    rans[k] += F77_CALL(ddot)(&qrank, qty, &one, qty, &one);
+		    rans[k + nperm] += F77_CALL(ddot)(&nres, qty + qrank,
+						      &one, qty + qrank, &one);
+		}
+	    }
 	    continue;
 	}
 

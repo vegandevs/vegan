@@ -746,15 +746,10 @@ print.vegan_comparisons <- function(x, ...)
     QZ <- if (ncol(Z0)) qr(Z0) else NULL
 
     Y <- ordiYbar(object, "initial")
-    qty <- qr.qty(Q, Y)
+    isDB <- inherits(object, "dbrda")
+    inertia <- qrInertia(Q, Y, isDB)
     tol <- nrow(Y) * .Machine$double.eps
-    if (inherits(object, "dbrda")) {
-        inertia <- diag(qr.qty(Q, t(qty)))
-        min.residual <- tol * norm(Y, "F")
-    } else {
-        inertia <- rowSums(qty^2)
-        min.residual <- tol^2 * sum(inertia)
-    }
+    min.residual <- if (isDB) tol * norm(Y, "F") else tol^2 * sum(inertia)
     contrast <- sum(inertia[ncol(Z0) + tested])
     residual <- sum(inertia[seq.int(Q$rank + 1L, nrow(Y))])
     ## A perfectly fitted response can leave a round-off-sized residual.

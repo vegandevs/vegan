@@ -797,21 +797,19 @@ eigenvalues are retained.
 
 \subsection{Calculating the permutation p-value}
 
-The test passes the design and inertia to \code{permutest.cca()} with
-\code{model = "reduced"}.
-This uses vegan's existing procedure for permuting residuals after
-accounting for the conditioning variables. A tested direction that lies
-in the permuted conditioning space contributes zero inertia to that
-permutation. The numerator and denominator are recalculated for each
-permutation. With $K$ permutations,
+With \code{model = "reduced"}, \code{permutest.cca()} permutes residuals
+after fitting the conditioning variables and recomputes both inertias.
+Tested directions in the permuted conditioning space contribute zero
+inertia. With $K$ permutations,
 \[
   p=\frac{1+\#\{F^{(b)}\geq F_{obs}\}}{1+K}.
 \]
-The permutation scheme must reflect the sampling or experimental
-design: null-model errors must be exchangeable under the permitted
-permutations, for example within specified blocks. Estimating the other
-model effects means that residual-permutation tests are not automatically
-exact for every design \citep{Winkler2014}.
+Small residuals amplify rounding errors in $F$. The test counts a tie
+when both inertias match their observed values to numerical precision
+and residual inertia retains its sign.
+Null-model errors must be exchangeable under the permutations allowed
+by the design, for example within blocks. Estimating other effects can
+make residual-permutation tests inexact \citep{Winkler2014}.
 
 Separate comparisons reuse one permutation matrix but have their own
 restricted models. With \code{joint = TRUE}, their $L$ rows are combined

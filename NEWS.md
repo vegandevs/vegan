@@ -105,6 +105,11 @@
 
 ## Bug Fixes
 
+* In overall permutation tests of constrained ordinations, `permutest.cca`
+  could lose precision when residual inertia was small. This caused
+  `anova.cca` and `adonis2` to miss ties and report p-values that were
+  too small.
+
 * User-supplied permutation matrices now carry a complete permutation
   control object, retaining compatibility with both released and
   development versions of **permute**.

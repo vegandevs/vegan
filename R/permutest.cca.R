@@ -130,9 +130,9 @@ permutest.default <- function(x, ...)
         out <- .Call(do_getF, indx, E, Q, QZ, effects, w, first, isPartial,
                      isCCA, isDB, isComparison, PACKAGE = "vegan")
         p <- length(effects)
-        if (!isPartial && !first)
-            out[, p + 1] <- Chi.tot - rowSums(out[,seq_len(p), drop=FALSE])
         if (p > 1) {
+            if (!isPartial && !first)
+                out[, p + 1] <- Chi.tot - rowSums(out[,seq_len(p), drop=FALSE])
             if (by == "terms")
                 out[, seq_len(p)] <- sweep(out[, seq_len(p), drop = FALSE],
                                            2, q, "/")
@@ -215,8 +215,18 @@ permutest.default <- function(x, ...)
     }
     ## Set up
     Chi.xz <- x$CA$tot.chi
-    names(Chi.xz) <- "Residual"
     r <- nrow(Q$qr) - Q$rank - 1
+    ## Small fitted or residual axes can be missing from the eigensums.
+    ## In that case use the full QR spaces as in the permutations.
+    ## Comparisons already use these projections.
+    if (!first && length(effects) == 1L && !isComparison && x$CA$rank > 0 &&
+        (x$CCA$rank < q || x$CA$rank < min(r, ncol(x$Ybar)))) {
+        inertia <- qrInertia(Q, x$Ybar, isDB)
+        if (is.null(by))
+            Chi.z[] <- sum(inertia[Q$rank - q + seq_len(q)])
+        Chi.xz <- sum(inertia[seq.int(Q$rank + 1L, nrow(Q$qr))])
+    }
+    names(Chi.xz) <- "Residual"
     if (model == "full")
         Chi.tot <- Chi.xz
     else Chi.tot <- Chi.z + Chi.xz
@@ -291,6 +301,21 @@ permutest.default <- function(x, ...)
         num <- tmp[,1]
         den <- tmp[,2]
         F.perm <- tmp[,3, drop=FALSE]
+        ## A small residual amplifies round-off in F. Use the observed
+        ## values when both inertias agree to projection precision.
+        if (nperm && !first && is.finite(F.0)) {
+            ## Allow for rounding in both projections. dbRDA uses signed
+            ## traces, whereas a norm s perturbed by e changes its square
+            ## by at most e * (2*s + e).
+            err <- 2 * N * .Machine$double.eps * norm(x$Ybar, "F")
+            tol <- if (isDB) rep(err, 2L) else
+                err * (2 * sqrt(c(Chi.z, Chi.xz)) + err)
+            tied <- abs(num - Chi.z) <= tol[1L] &
+                abs(den - Chi.xz) <= tol[2L] & sign(den) == sign(Chi.xz)
+            num[tied] <- Chi.z
+            den[tied] <- Chi.xz
+            F.perm[tied] <- F.0
+        }
     }
     Call <- match.call()
     Call[[1]] <- as.name("permutest")
@@ -307,4 +332,11 @@ permutest.default <- function(x, ...)
     }
     class(sol) <- "permutest.cca"
     sol
+}
+
+## Inertia along the QR directions, in the same order as in do_getF.
+qrInertia <- function(Q, Y, isDB)
+{
+    qty <- qr.qty(Q, Y)
+    if (isDB) diag(qr.qty(Q, t(qty))) else rowSums(qty^2)
 }

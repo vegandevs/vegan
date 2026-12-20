@@ -18,6 +18,66 @@ expect_equal(ucmp$F, coef(summary(ulm))["groupB", "t value"]^2,
              tolerance = 1e-8,
              info = "one-response RDA comparison matches partial F test")
 
+### Exact ties must survive a large ratio of fitted to residual inertia.
+### The two extreme group allocations each occur (3!)^2 times, including
+### the observed ordering. Every permutation within groups is a tie.
+tie.dat <- data.frame(g = factor(rep(c("A", "B"), each = 3)))
+tie.per <- as.matrix(allPerms(6))
+tie.within <- tie.per[rowSums(tie.per[, 1:3] > 3) == 0, , drop = FALSE]
+expect_equal(nrow(tie.per), 719L)
+expect_equal(nrow(tie.within), 35L)
+for (delta in c(200, 500, 1e6)) {
+    tie.y <- delta * as.numeric(tie.dat$g) + rep(-1:1, 2)
+    tie.D <- dist(tie.y)
+    for (tie.fit in list(rda(tie.y ~ g, data = tie.dat),
+                         dbrda(tie.D ~ g, data = tie.dat),
+                         adonis2(tie.D ~ g, data = tie.dat, return = "model"))) {
+        tie.cmp <- ordicomparisons(tie.fit, "g", permutations = tie.per)
+        expect_equal(tie.cmp[["Pr(>F)"]], 72/720)
+        tie.ano <- anova(tie.fit, permutations = tie.per)
+        expect_equal(tie.ano[["Pr(>F)"]][1], 72/720)
+        expect_equal(summary(permustats(tie.ano))$p, 72/720)
+        tie.restricted <- ordicomparisons(tie.fit, "g", permutations = tie.within)
+        expect_equal(tie.restricted[["Pr(>F)"]], 1)
+    }
+}
+
+### Very small residual chi-square inertia with unequal row masses
+tie.Y <- cbind(c(rep(1e6, 3), 99:101), c(99:101, rep(1e6, 3)))
+tie.cca <- suppressMessages(cca(tie.Y ~ g, data = tie.dat))
+expect_equal(ordicomparisons(tie.cca, "g", permutations = tie.per)[["Pr(>F)"]],
+             72/720)
+
+### The first permutation is a tie. The second triples residual inertia
+### even though its fitted inertia is indistinguishable from the observed.
+tie.dat3 <- data.frame(g = factor(rep(LETTERS[1:3], each = 3)))
+tie.y3 <- c(1:6, 1e9 + 1:3)
+tie.per3 <- rbind(c(3, 2, 1, 6, 5, 4, 9, 8, 7),
+                  c(4, 2, 3, 1, 5, 6, 7, 8, 9),
+                  c(1, 2, 3, 4, 5, 7, 6, 8, 9))
+tie.fit3 <- rda(tie.y3 ~ g, data = tie.dat3)
+tie.joint <- ordicomparisons(tie.fit3, "g", joint = TRUE, permutations = tie.per3)
+expect_equal(tie.joint[["Pr(>F)"]], 2/4)
+tie.test <- permutest(tie.fit3, permutations = tie.per3)
+expect_equal(tie.test$den[1:2], c(0.75, 2.25), tolerance = 1e-5)
+expect_equal(drop(tie.test$F.perm), 3 * tie.test$num / tie.test$den)
+
+### A small fitted axis omitted from the ordination still contributes
+### to the observed and permuted test statistics.
+tie.multi <- cbind(1e5 * as.numeric(tie.dat3$g) + rep(-1:1, 3),
+                   c(1:3, 2:4, 1:3))
+tie.db <- dbrda(dist(tie.multi) ~ g, data = tie.dat3)
+tie.blocks <- as.matrix(allPerms(9, control = how(blocks = tie.dat3$g)))
+expect_true(tie.db$CCA$rank < tie.db$CCA$qrank)
+expect_equal(anova(tie.db, permutations = tie.blocks)[["Pr(>F)"]][1], 1)
+
+### The same applies to a small residual axis.
+tie.multi <- cbind(500 * as.numeric(tie.dat$g) + rep(-1:1, 2),
+                   1e-5 * rep(c(1, -2, 1), 2))
+tie.rda <- rda(tie.multi ~ g, data = tie.dat)
+expect_equal(tie.rda$CA$rank, 1L)
+expect_equal(anova(tie.rda, permutations = tie.per)[["Pr(>F)"]][1], 72/720)
+
 ### Pairwise RDA matches an explicit nested parameterization
 mod <- rda(dune ~ Management, data = dune.env)
 cmp <- ordicomparisons(mod, "Management", comparison = "HF - BF = 0",
