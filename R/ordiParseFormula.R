@@ -147,7 +147,10 @@ ordiConstraintFrame <- function(formula, data, xlev)
             return(quote(expr = ))
         if (!is.call(expr))
             return(expr)
-        name <- ordiTransform(expr, data, env)
+        transform <- ordiTransform(expr, data, env)
+        if (!is.null(transform$active))
+            expr[[1L]] <- transform$active
+        name <- transform$name
         ## A user function may quote its arguments or never evaluate them.
         if (is.null(name))
             return(expr)
@@ -261,21 +264,36 @@ ordiTransform <- function(expr, data, env)
                   "as.double", "as.vector", "drop", "identity", "c", "cbind")
     if (!name %in% c(wrappers, .ordiTransforms))
         return(NULL)
-    ## Respect masked functions and skip data columns with the same name.
-    fun <- if (is.symbol(head))
-        eval(substitute(base::get0(NAME, mode = "function"), list(NAME = name)),
-             envir = data, enclos = env)
-    else eval(head, envir = data, enclos = env)
+    ## An active binding runs user code on each lookup. Reuse its result
+    ## in the temporary call. Leave ordinary calls intact, including the
+    ## names seen by user functions that inspect their calls.
+    dynamic <- FALSE
+    if (is.symbol(head)) {
+        pos <- eval(quote(base::environment()), envir = data, enclos = env)
+        repeat {
+            if (exists(name, envir = pos, inherits = FALSE)) {
+                dynamic <- dynamic || bindingIsActive(name, pos)
+                fun <- get0(name, envir = pos, mode = "function", inherits = FALSE)
+                if (!is.null(fun))
+                    break
+            }
+            pos <- parent.env(pos)
+            if (identical(pos, emptyenv()))
+                return(NULL)
+        }
+    } else
+        fun <- eval(head, envir = data, enclos = env)
+    active <- if (dynamic) fun
     if (name %in% wrappers && identical(fun, get(name, baseenv())))
-        return("wrapper")
+        return(list(name = "wrapper", active = active))
     if ((name %in% c("scale", "scale.default") &&
          identical(fun, get(name, baseenv()))) ||
         (name == "poly" && identical(fun, stats::poly)) ||
         (name == "polym" && identical(fun, stats::polym)) ||
-        (!is.null(fun) && name %in% c("ns", "bs") &&
+        (name %in% c("ns", "bs") &&
          identical(environmentName(environment(fun)), "splines")))
-        return(name)
-    NULL
+        return(list(name = name, active = active))
+    list(name = NULL, active = active)
 }
 
 ordiPolyCall <- function(expr, value, multi, plain)

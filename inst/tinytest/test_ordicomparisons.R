@@ -740,6 +740,38 @@ expect_identical(scale.count, 1L)
 simple.fit <- rda(tY ~ trt * I(stats::poly(count.scale.input(x), 2,
                                            simple = TRUE)[, 1]), data = tdata)
 expect_identical(scale.count, 2L)
+
+### Looking up a function can run user code too. The temporary fitting
+### call should use the function returned by the first lookup.
+lookup <- local({
+    count <- 0L
+    makeActiveBinding("scale", function() {
+        count <<- count + 1L
+        base::scale
+    }, environment())
+    fit <- rda(tY ~ trt * I(scale(x)^2), data = tdata)
+    fitted.count <- count
+    sc <- ordicontrasts(fit, "trt", newdata = tgrid)
+    list(fitted = fitted.count, prediction = count - fitted.count, profiles = sc)
+})
+expect_identical(lookup$fitted, 1L)
+expect_identical(lookup$prediction, 1L)
+expect_equal(unname(attr(lookup$profiles, "profile.matrix")),
+             unname(attr(ordicontrasts(squared.fit, "trt", newdata = tgrid),
+                         "profile.matrix")))
+
+### A user function masking scale() can inspect its own call.
+masked.name <- local({
+    seen <- NULL
+    scale <- function(x) {
+        seen <<- sys.call()[[1L]]
+        x
+    }
+    rda(tY ~ trt * I(scale(x)^2), data = tdata)
+    seen
+})
+expect_identical(masked.name, quote(scale))
+
 centre.flag <- FALSE
 nested.fit <- rda(tY ~ trt * scale(scale(x), center = centre.flag), data = tdata)
 polym.fit <- rda(tY ~ trt * polym(x, degree = 2), data = tdata)

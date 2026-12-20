@@ -628,7 +628,10 @@ print.vegan_comparisons <- function(x, ...)
         return(expr)
     for (i in seq_along(expr)[-1L])
         expr[i] <- list(.comparisonPrediction(expr[[i]], data, env, at.mean))
-    name <- ordiTransform(expr, data, env)
+    transform <- ordiTransform(expr, data, env)
+    if (!is.null(transform$active))
+        expr[[1L]] <- transform$active
+    name <- transform$name
     if (is.null(name) || name == "wrapper")
         return(expr)
     centre <- spread <- NULL
