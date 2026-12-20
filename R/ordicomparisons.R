@@ -248,12 +248,13 @@ ordicomparisons.vegan_contrasts <-
                            L = L, group = NULL))
     }
 
+    total <- .r2Total(fit)
     ans <- lapply(specs, function(spec) {
         z <- .comparisonTest(fit, basis, triangular, pivot, spec$L, perm,
                              parallel)
         tab <- data.frame(Comparison = spec$label, Df = z$df,
                           Inertia = z$inertia,
-                          R2 = z$inertia / fit$tot.chi,
+                          R2 = z$inertia / total,
                           F = z$F, N.Perm = nrow(perm),
                           check.names = FALSE)
         tab[["Pr(>F)"]] <- z$p

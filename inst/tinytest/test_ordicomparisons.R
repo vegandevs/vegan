@@ -1054,6 +1054,20 @@ expect_equal(cmp$F, dbcmp$F, tolerance = 1e-8,
 expect_equal(cmp$F, acmp$F, tolerance = 1e-8,
              info = "retained adonis2 fit agrees with RDA")
 
+### Partial capscale fits RDA on the principal coordinates with positive eigenvalues
+cap <- capscale(dune ~ Management + Condition(A1), data = dune.env,
+                distance = "bray")
+coords <- wcmdscale(vegdist(dune, "bray"), eig = TRUE)$points
+cap.rda <- rda(coords ~ Management + Condition(A1), data = dune.env)
+cap.cmp <- ordicomparisons(cap, "Management", permutations = per)
+cap.ref <- ordicomparisons(cap.rda, "Management", permutations = per)
+expect_equal(cap.cmp$R2, cap.ref$R2)
+expect_equal(cap.cmp$F, cap.ref$F)
+expect_equal(cap.cmp[["Pr(>F)"]], cap.ref[["Pr(>F)"]])
+expect_equal(RsquareAdj(cap), RsquareAdj(cap.rda))
+cap.joint <- ordicomparisons(cap, "Management", joint = TRUE, permutations = per)
+expect_equal(cap.joint$R2, RsquareAdj(cap)$r.squared)
+
 ### ANOVA bridge
 atab <- anova(mod, by = "contrast", variable = "Management",
               comparison = "reference", reference = "BF",
@@ -1301,9 +1315,16 @@ signed.p <- (1 + sum(signed.F >= 1.2 - sqrt(.Machine$double.eps))) /
     (1 + nrow(signed.per))
 for (signed.fit in list(signed.mod, signed.partial, signed.retained)) {
     signed.cmp <- ordicomparisons(signed.fit, "g", permutations = signed.per)
+    expect_equal(signed.cmp$R2, 1.2 / sum(diag(signed.G)))
     expect_equal(signed.cmp$F, 1.2, tolerance = 1e-8)
     expect_equal(signed.cmp[["Pr(>F)"]], signed.p)
 }
+
+### capscale uses the positive eigenvalues (1.2 and nine 1s), omitting -0.25
+signed.cap <- capscale(signed.D ~ g, data = signed.dat)
+signed.cmp <- ordicomparisons(signed.cap, "g", permutations = signed.per)
+expect_equal(signed.cmp$R2, 1.2 / 10.2)
+expect_equal(signed.cmp$R2, RsquareAdj(signed.cap)$r.squared)
 
 ### Equivalent weight scales, finite weights and a strictly zero null
 for (weight.scale in c(1e-12, 1e250)) {

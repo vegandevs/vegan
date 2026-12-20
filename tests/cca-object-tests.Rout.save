@@ -873,7 +873,7 @@ $r.squared
 [1] 0.23349
 
 $adj.r.squared
-[1] 0.11198
+[1] 0.10311
 
 > RsquareAdj(mdb)
 $r.squared

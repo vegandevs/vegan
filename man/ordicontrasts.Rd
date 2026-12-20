@@ -21,8 +21,8 @@ ordicontrasts(object, ...)
 \arguments{
 \item{object}{A constrained ordination object fitted by the formula
 interface with a \code{data} argument, such as a result from \code{rda},
-\code{cca}, or \code{dbrda}. Supply the predictors in \code{data} when
-fitting the model, including the inputs to transformations.}
+\code{cca}, \code{dbrda}, or \code{capscale}. Supply the predictors in
+\code{data} when fitting the model, including the inputs to transformations.}
 \item{variable}{The name of the column whose factor levels you want to
 compare. For example, use \code{"g"} for \code{relevel(g, "B")}.}
 \item{newdata}{The reference population used to construct profiles.

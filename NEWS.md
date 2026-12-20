@@ -14,7 +14,7 @@
   interactions, fitted polynomial and scaling transformations, built-in
   pairwise and reference comparisons, custom linear
   equations, joint comparisons and multiple-testing adjustments for `rda`,
-  `cca` and `dbrda` models. It accounts for rounding in profile means
+  `cca`, `dbrda` and `capscale` models. It accounts for rounding in profile means
   when determining the degrees of freedom for a comparison. It warns
   if a contrast becomes confounded with other model effects after
   permutation. If no contrast is estimable in any permutation, the
@@ -113,6 +113,11 @@
   was possible to use these only _via_ `hiersimu`.
 
 ## Bug Fixes
+
+* For partial `capscale` models with negative eigenvalues, `RsquareAdj`
+  now uses the sum of the positive eigenvalues to calculate the
+  proportion of inertia explained by the conditioning variables.
+  This corrects the adjusted R² for these models.
 
 * When conditioning removes all independent constraints, `anova.cca`
   now accounts for the conditioning variables in the residual degrees

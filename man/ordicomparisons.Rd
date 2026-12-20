@@ -146,7 +146,16 @@ requested difference to zero. This model retains the other effects,
 including any \code{Condition} terms. The test measures how much
 additional inertia the comparison explains. It does not test individual
 model coefficients. Equivalent factor codings give the same observed
-and permuted statistics. Distance-based tests retain signed inertia.
+and permuted statistics.
+
+Non-Euclidean dissimilarities can give negative eigenvalues. Both
+\code{\link{dbrda}} and \code{\link{adonis2}} include these eigenvalues
+when calculating inertia.
+
+\code{\link{capscale}} uses only the principal coordinates with positive
+eigenvalues. For a \code{capscale} model, \code{R2} is the inertia
+explained by the comparison divided by the sum of the positive
+eigenvalues, before accounting for any \code{Condition} terms.
 
 If the model forces a difference to be zero for every possible set of
 coefficients, there is no hypothesis to test. For example, in the
@@ -188,7 +197,7 @@ technical appendix.
 }
 \value{
 A data frame of class \code{"vegan_comparisons"} containing the comparison,
-degrees of freedom, inertia, proportion of total inertia, pseudo-\eqn{F},
+degrees of freedom, inertia, proportion of total inertia (\code{R2}), pseudo-\eqn{F},
 number of permutations (\code{N.Perm}) and permutation p-value.
 Grouping variables and adjusted p-values are included when requested.
 If no permutations were performed, \code{N.Perm} is zero and the

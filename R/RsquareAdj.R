@@ -16,19 +16,27 @@
     r2
 }
 
+## capscale includes negative eigenvalues in tot.chi but fits the model
+## using only the principal coordinates with positive eigenvalues.
+.r2Total <- function(x)
+{
+    total <- x$tot.chi
+    if (!is.null(x$CA$imaginary.chi))
+        total <- total - x$CA$imaginary.chi
+    total
+}
+
 ## Use this with rda() results
 `RsquareAdj.rda` <-
     function(x, ...)
 {
-    if (!is.null(x$CA$imaginary.chi)) # capscale with neg. eigenvalues
-        R2 <- x$CCA$tot.chi/(x$tot.chi - x$CA$imaginary.chi)
-    else
-        R2 <- x$CCA$tot.chi/x$tot.chi
+    total <- .r2Total(x)
+    R2 <- x$CCA$tot.chi / total
     m <- x$CCA$qrank
     n <- nobs(x)
     ## Conditioning can leave no independent constraints.
     if (inherits(x, "adonis2_fit") && is.null(x$CCA)) {
-        R2 <- 0 / x$tot.chi
+        R2 <- 0 / total
         m <- 0
     }
     if (is.null(x$pCCA) || x$pCCA$rank == 0) {
@@ -36,7 +44,7 @@
     } else {
         ## Partial model: same adjusted R2 as for component [a] in two
         ## source varpart model
-        R2p <- x$pCCA$tot.chi/x$tot.chi
+        R2p <- x$pCCA$tot.chi / total
         p <- x$pCCA$QR$rank
         radj <- RsquareAdj(R2 + R2p, n, m + p) - RsquareAdj(R2p, n, p)
     }
