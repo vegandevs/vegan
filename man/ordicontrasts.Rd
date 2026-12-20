@@ -21,15 +21,16 @@ ordicontrasts(object, ...)
 \arguments{
 \item{object}{A constrained ordination object fitted by the formula
 interface with a \code{data} argument, such as a result from \code{rda},
-\code{cca}, or \code{dbrda}. The original predictor data must be available.}
+\code{cca}, or \code{dbrda}. Supply the predictors in \code{data} when
+fitting the model, including the inputs to transformations.}
 \item{variable}{The name of one focal factor in the fitted model.}
 \item{newdata}{The reference population used to construct profiles.
 The default uses the fitted analysis data. Character value \code{"balanced"}
 constructs a balanced reference grid, \code{"mean"} constructs a mean-or-mode
 reference profile, and a data frame supplies an explicit population or
 setting.}
-\item{by}{Optional model variables defining groups within which profiles
-are averaged.}
+\item{by}{Optional names of columns in the reference data defining groups
+within which profiles are averaged.}
 \item{wts}{Optional finite, non-negative averaging weights, or the name of
 a numeric weight column in \code{newdata}. At least one weight in each
 group must be positive.}
@@ -50,6 +51,11 @@ row. \code{ordicomparisons} tests differences among
 the retained profile rows using constrained inertia and a permutation
 pseudo-\eqn{F} statistic.
 
+The model stores the predictor values for the observations used in the fit,
+after applying \code{subset} and removing rows with missing values.
+Changing the original data frame later does not change those values.
+Refit older models that did not save the predictors.
+
 With \code{newdata = NULL}, every fitted analysis row is copied once for each
 focal-factor level. Model-matrix rows are then averaged over the observed
 values of the remaining variables. The printed \sQuote{Averaged over} field
@@ -66,6 +72,18 @@ profile, or one profile within each \code{by} group. Tied factor modes are
 resolved using fitted factor-level order; other ties use order of first
 appearance. These comparisons are conditional on the resulting typical
 profile rather than averaged over the observed sample or over factor levels.
+
+If you supply a data frame in \code{newdata}, include all predictors in
+the constraints except the focal factor. For example, to compare levels
+of \code{g} in \code{y ~ g * scale(x) + Condition(z)}, supply \code{x}
+on its original scale. You can omit \code{z} unless you use it for
+grouping or weighting.
+
+You can include additional columns for \code{by} and \code{wts}. With
+\code{newdata = NULL}, the function looks up these additional columns
+in the original data frame and checks that the fitted rows and predictor
+values still match. If it cannot verify the match, supply the predictors
+and additional columns together in \code{newdata}.
 
 With an explicit data frame, variables that have one supplied value are printed under
 \sQuote{Fixed at}; variables that vary are printed under

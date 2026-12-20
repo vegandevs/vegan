@@ -478,13 +478,17 @@ Option & Categorical variables & Numeric variables \\
 \end{tabular}
 \end{center}
 
-Thus, \code{NULL} averages over the observed sample, replacing only the
-factor being compared. The \code{"balanced"} option gives equal weight
-to every combination of the other factor levels, with numeric variables
-held at their means. An explicit data
-frame describes a chosen population or setting and must contain the
-variables needed to reconstruct the fitted model terms, apart from the
-focal factor, which \code{ordicomparisons()} supplies in turn.
+With \code{NULL}, we average over the observations used to fit the model.
+The model saves their predictor values, so editing the original data
+frame later does not change this average. Refit older models that did
+not save these values. The \code{"balanced"} option gives equal weight
+to every combination of the other factor levels and holds numeric
+predictors at their means.
+
+If you supply a data frame in \code{newdata}, include all the predictors
+in the constraints except the factor being compared. For example, to
+compare treatments in \code{imod}, supply \code{habitat} even if you
+already have an object called \code{habitat} in your workspace.
 
 Because grass is more frequent than heath in this example,
 \code{newdata = "mean"} asks for treatment comparisons at the modal

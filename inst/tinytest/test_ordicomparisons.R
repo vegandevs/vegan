@@ -231,6 +231,66 @@ expect_error(ordicontrasts(mod, "Use"),
 expect_error(ordicomparisons(sc[1:2, ], permutations = per),
              info = "edited profile table is rejected")
 
+### The name of a wrapper's data argument need not mean the same thing
+### in the formula environment. Shifting x leaves its centred values intact.
+set.seed(100)
+pop <- expand.grid(x = 1:20, g = factor(c("A", "B")))
+pop.y <- with(pop, ifelse(g == "B", x - 10.5, 0) + rnorm(40, sd = 2))
+pop.alt <- transform(pop, x = x + 10, site = x %% 2, w = x)
+pop.wrapper <- function(f, pop) rda(f, data = pop)
+pop.wrapped <- pop.wrapper(pop.y ~ g * x, pop.alt)
+pop.fit <- rda(pop.y ~ g * x, data = pop.alt)
+pop.per <- shuffleSet(40, 99)
+pop.ref <- ordicomparisons(pop.fit, "g", permutations = pop.per)
+pop.sc <- ordicontrasts(pop.wrapped, "g")
+expect_equal(mean(attr(pop.sc, "reference.data")$x), 20.5)
+expect_equal(ordicomparisons(pop.sc, permutations = pop.per)$F, pop.ref$F)
+expect_identical(attr(pop.sc, "profile.matrix"),
+                 attr(ordicontrasts(pop.fit, "g"), "profile.matrix"))
+expect_false(any(c("site", "w") %in% names(pop.fit$terminfo$profile.data)))
+pop.group <- ordicontrasts(pop.fit, "g", by = "site", wts = "w")
+pop.grid <- ordicontrasts(pop.wrapped, "g", by = "site", wts = "w",
+                          newdata = pop.alt)
+expect_identical(attr(pop.group, "profile.matrix"), attr(pop.grid, "profile.matrix"))
+pop.alt$x <- pop.alt$x - 10
+expect_equal(ordicomparisons(pop.fit, "g", permutations = pop.per)$F, pop.ref$F)
+expect_error(ordicontrasts(pop.fit, "g", by = "site"), pattern = "cannot match")
+expect_error(ordicontrasts(pop.fit, "g", wts = "w"), pattern = "cannot match")
+rm(pop.alt)
+expect_identical(attr(ordicontrasts(pop.fit, "g", newdata = "mean"), "fixed"),
+                 "x = 20.5")
+expect_true(all(ordicontrasts(pop.fit, "g", newdata = data.frame(x = 10))$Extrapolated))
+
+### A missing predictor must never come from the formula environment.
+### Group and weight columns in newdata must not mask external settings.
+x <- 10
+expect_error(ordicontrasts(pop.fit, "g", newdata = data.frame(z = 1)),
+             pattern = "missing predictors in 'newdata': x")
+pop$z <- rnorm(40)
+k <- 2
+pop.scaled <- rda(pop.y ~ g * I(x/k) + Condition(z), data = pop)
+pop.nd <- data.frame(x = 1:3, k = 3:5, site = c(1, 1, 2))
+pop.w <- ordicontrasts(pop.scaled, "g", newdata = pop.nd, wts = "k")
+expect_equal(unname(attr(pop.w, "profile.matrix")[1, "I(x/k)"]),
+             weighted.mean(pop.nd$x / k, pop.nd$k))
+expect_error(ordicontrasts(pop.scaled, "g", newdata = pop.nd["site"]),
+             pattern = "missing predictors in 'newdata': x")
+pop.drop <- rda(pop.y ~ . - z, data = pop)
+expect_equal(attr(ordicontrasts(pop.drop, "g", newdata = pop.nd), "averaged"), "x")
+rm(x, k)
+
+### A directly named external vector is available in the fitted model
+### frame. A transformation alone need not preserve its original input.
+pop.v <- pop$x
+pop.small <- data.frame(g = pop$g, w = pop$x)
+pop.bare <- rda(pop.y ~ g * pop.v, data = pop.small)
+pop.trans <- rda(pop.y ~ g * scale(pop.v), data = pop.small)
+pop.v <- 10
+pop.saved <- ordicontrasts(pop.bare, "g", wts = "w")
+expect_identical(attr(pop.saved, "reference.data")$pop.v, pop$x)
+expect_error(ordicontrasts(pop.trans, "g", newdata = data.frame(pop.v = 20)),
+             pattern = "no predictor values were saved")
+
 ### Built-in generators, equations, joint tests, and p-value adjustment
 pw <- ordicomparisons(mod, "Management", permutations = per, adjust = "holm")
 expect_equal(nrow(pw), choose(nlevels(dune.env$Management), 2))
@@ -603,7 +663,7 @@ expect_equal(attr(named.profiles, "profile.matrix"),
 degree <- 2
 degree.fit <- rda(tY ~ trt * poly(x, degree) + season, data = tdata)
 literal.fit <- rda(tY ~ trt * poly(x, 2) + season, data = tdata)
-for (population in c("mean", "balanced")) {
+for (population in list("mean", "balanced", tgrid)) {
     actual <- ordicontrasts(degree.fit, "trt", newdata = population)
     expected <- ordicontrasts(literal.fit, "trt", newdata = population)
     expect_equal(unname(attr(actual, "profile.matrix")),
@@ -640,14 +700,19 @@ for (population in c("mean", "custom")) {
     expect_equal(actual[["Pr(>F)"]], expected[["Pr(>F)"]])
 }
 
-### Older fits can be used unless fitted transformations need recovering
+### Reconstructing the call alone cannot reliably recover the fitted data.
+old.data <- profile.mod
+old.data$terminfo$profile.data <- NULL
+expect_error(ordicontrasts(old.data, "Management"), pattern = "no saved predictors")
+
+### A simple fit with saved predictors needs no transformation settings.
 old.simple <- profile.mod
 old.simple$terminfo$constraint.terms <- NULL
 old.simple.cmp <- ordicomparisons(old.simple, "Management",
                      comparison = "HF - BF = 0", permutations = per)
 expect_equal(old.simple.cmp$Inertia, named.bcmp$Inertia, tolerance = 1e-8)
 expect_equal(old.simple.cmp$F, named.bcmp$F, tolerance = 1e-8,
-             info = "untransformed fits can use retained factor coding alone")
+             info = "untransformed fits can use saved predictors and factor coding")
 old.simple$terminfo$contrasts <- NULL
 expect_error(ordicomparisons(old.simple, "Management", permutations = per),
              pattern = "refit the model to retain its factor contrast coding")

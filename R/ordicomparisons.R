@@ -19,7 +19,13 @@ ordicontrasts.cca <- function(object, variable, newdata = NULL, by = NULL,
         stop("comparison profiles need a model fitted with the formula interface")
     if (length(variable) != 1L || !is.character(variable))
         stop("'variable' must name exactly one factor")
-    dat <- .comparisonData(object)
+    if (!is.null(by)) {
+        if (!is.character(by) || anyNA(by) || anyDuplicated(by))
+            stop("'by' must name variables in the reference data")
+        if (variable %in% by)
+            stop("the focal variable cannot also be a 'by' variable")
+    }
+    dat <- .comparisonData(object, newdata, by, wts)
     if (!variable %in% names(dat))
         stop(gettextf("variable '%s' was not found in the model data",
                       variable))
@@ -30,13 +36,7 @@ ordicontrasts.cca <- function(object, variable, newdata = NULL, by = NULL,
         stop(gettextf("variable '%s' is not a constraint in the model",
                       variable))
     ## Formula symbols can also name settings such as a polynomial degree.
-    predictors <- intersect(predictors, names(dat))
-    if (!is.null(by)) {
-        if (!is.character(by) || any(!by %in% names(dat)) || anyDuplicated(by))
-            stop("'by' must name variables in the model data")
-        if (variable %in% by)
-            stop("the focal variable cannot also be a 'by' variable")
-    }
+    predictors <- intersect(predictors, names(object$terminfo$profile.data))
 
     Q <- object$CCA$QR
     p <- length(object$terminfo$assign)
@@ -50,6 +50,10 @@ ordicontrasts.cca <- function(object, variable, newdata = NULL, by = NULL,
 
     base <- .comparisonNewdata(predictors, dat, variable, by, newdata)
     split <- .comparisonSplit(base, by)
+    needed <- setdiff(predictors, variable)
+    absent <- setdiff(needed, names(base))
+    if (length(absent))
+        stop("missing predictors in 'newdata': ", paste(absent, collapse = ", "))
     meta <- .profileMetadata(predictors, dat, base, variable, by, newdata, wts)
     covariates <- intersect(intersect(names(base), names(dat)), predictors)
     covariates <- Filter(function(x) is.numeric(x) && any(!is.na(x)),
@@ -61,8 +65,10 @@ ordicontrasts.cca <- function(object, variable, newdata = NULL, by = NULL,
         take <- split[[g]]
         gd <- base[take, , drop = FALSE]
         gw <- .comparisonWeights(gd, wts, take, nrow(base))
-        R <- .comparisonRows(object, gd, variable, lev, ordered, gw, columns,
-                             at.mean = is.character(newdata))
+        ## Extra grouping or weight columns must not override formula
+        ## settings such as the degree in poly(x, degree).
+        R <- .comparisonRows(object, gd[needed], variable, lev, ordered, gw,
+                             columns, at.mean = is.character(newdata))
         group <- if (length(by)) gd[1L, by, drop = FALSE] else NULL
         extra <- .comparisonExtrapolation(gd, ranges)
         list(reference.rows = R$mean, error = R$error, group = group,
@@ -271,23 +277,31 @@ print.vegan_comparisons <- function(x, ...)
     invisible(x)
 }
 
-.comparisonData <- function(object)
+.comparisonData <- function(object, newdata, by, wts)
 {
-    call <- object$call
-    if (is.null(call$data))
-        stop("no sufficient information to reconstruct model data")
-    dat <- eval(call$data, environment(object$terms), .GlobalEnv)
-    if (inherits(dat, "environment"))
-        dat <- as.data.frame(as.list(dat))
-    else
-        dat <- as.data.frame(dat)
-    if (!is.null(object$subset))
-        dat <- dat[object$subset, , drop = FALSE]
-    if (!is.null(object$na.action))
-        dat <- dat[-as.integer(object$na.action), , drop = FALSE]
-    if (nrow(dat) != nrow(ordiYbar(object, "initial")))
-        stop("could not align reconstructed model data with fitted ",
-             "observations")
+    dat <- object$terminfo$profile.data
+    if (is.null(dat))
+        stop("the model has no saved predictors for comparisons. ",
+             "Refit it with a factor and a data frame supplied in 'data'.")
+    ## Only consult the original data for explicitly requested columns
+    ## outside the model. Check the fitted rows before adding them.
+    extra <- if (!is.data.frame(newdata)) by
+    if (is.null(newdata) && is.character(wts))
+        extra <- c(extra, wts)
+    extra <- setdiff(extra, names(dat))
+    if (length(extra)) {
+        cols <- setdiff(names(dat), attr(dat, "external"))
+        source <- tryCatch({
+            data <- eval(object$call$data, environment(object$terms))
+            .ordiDataRows(data, c(cols, extra), object$subset, object$na.action)
+        }, error = function(e) NULL)
+        if (!length(cols) || !all(c(cols, extra) %in% names(source)) ||
+            !identical(source[cols], dat[cols]))
+            stop("cannot match the requested grouping or weight columns ",
+                 "to the fitted observations. Supply them with the ",
+                 "predictors in 'newdata'.")
+        dat[extra] <- source[extra]
+    }
     xlev <- object$terminfo$xlev
     for (nm in intersect(names(xlev), names(dat)))
         dat[[nm]] <- factor(dat[[nm]], levels = xlev[[nm]],
@@ -494,6 +508,25 @@ print.vegan_comparisons <- function(x, ...)
     }
     ctr <- object$terminfo$contrasts
     xlev <- object$terminfo$xlev
+    ## A formula such as ~ . - z still lists z among the variables
+    ## evaluated by model.frame(), even though no term uses it.
+    factors <- attr(Terms, "factors")
+    active <- rowSums(factors) > 0
+    if (any(!active)) {
+        attr(Terms, "factors") <- factors[active, , drop = FALSE]
+        for (nm in c("variables", "predvars"))
+            attr(Terms, nm) <- attr(Terms, nm)[c(TRUE, active)]
+        attr(Terms, "dataClasses") <- attr(Terms, "dataClasses")[active]
+        ctr <- ctr[names(ctr) %in% rownames(factors)[active]]
+    }
+    ## A term such as scale(x) can have been fitted with x taken entirely
+    ## from the formula environment. Its original values are then unknown.
+    for (expr in as.list(attr(Terms, "variables"))[-1L]) {
+        if (is.call(expr) && !any(all.vars(expr) %in% c(variable, names(dat))))
+            stop(gettextf("no predictor values were saved for '%s'. ",
+                          deparse1(expr)),
+                 "Refit the model with the predictors in 'data'.")
+    }
     variables <- names(attr(Terms, "dataClasses"))
     if (is.null(variables))
         variables <- all.vars(Terms)

@@ -83,7 +83,7 @@
     sol$formula <- match.call()
     sol$call <- match.call()
     sol$terms <- d$terms
-    sol$terminfo <- ordiTerminfo(d, data)
+    sol$terminfo <- ordiTerminfo(d, if (return == "model") data)
     if (!is.null(d$na.action))
         sol$na.action <- d$na.action
     if (return == "model") {

@@ -37,9 +37,11 @@ factor level is used when this is omitted, including for
 \item{newdata}{The reference population over which profiles are averaged.
 The default uses fitted analysis data, \code{"balanced"} constructs a
 balanced grid, \code{"mean"} constructs one mean-or-mode profile (or one per
-\code{by} group), and a data frame supplies an explicit population or setting.}
-\item{by}{Optional model variables defining groups within which profiles
-and recipe comparisons are computed.}
+\code{by} group), and a data frame supplies an explicit population or setting.
+Include all predictors in the constraints except the focal factor.
+See \code{\link{ordicontrasts}} for details.}
+\item{by}{Optional names of columns in the reference data defining groups
+within which profiles and recipe comparisons are computed.}
 \item{joint}{Test all resulting rows as one joint comparison.}
 \item{permutations}{A permutation count, matrix, or control object returned
 by \code{\link[permute]{how}}.}
