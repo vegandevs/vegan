@@ -85,13 +85,19 @@ test. For reference and treatment-versus-control comparisons, omission of
 if the formula includes \code{relevel(g, "B")} and B occurs in the
 fitted data, the default reference is B.
 
-Character equations may use factor-level names in the one-call interface,
-for example \code{"HF - BF = 0"} or
-\code{"(NM + SF) / 2 - BF = 0"}. Alternatively, first construct profiles
-and use their displayed row identifiers, such as \code{"b2 - b1 = 0"}.
+Write each comparison as a linear combination of the profiles for
+the factor levels. To compare HF with BF, use either \code{"HF - BF"}
+or \code{"HF - BF = 0"}. If you include an equals sign, the right-hand
+side must be zero. For a single test of whether BF, HF and NM differ,
+use \code{comparison = c("HF - BF", "NM - BF")} with \code{joint = TRUE}.
+Chained equalities such as \code{"BF = HF = NM"} are not supported.
+
+Alternatively, first construct profiles and use their displayed row
+identifiers, such as \code{"b2 - b1 = 0"}.
 The latter syntax also permits cross-group questions such as a
-difference-in-differences. Names containing special characters must be
-backticked. Only linear comparisons with a zero null are supported.
+difference-in-differences. Enclose names containing spaces or operators,
+numeric labels and reserved words in backticks. Use \code{""} for
+an empty level name.
 Inspect the profile table for the generated identifiers when a fitted factor
 level has a name such as \code{b1}.
 Numeric contrast weights must be finite and each row must sum to zero.

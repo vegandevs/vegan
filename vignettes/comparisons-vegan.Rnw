@@ -225,9 +225,10 @@ positions; they do not infer numerical spacing from level labels.
 
 \section{Specifying comparisons with equations or numeric weights}
 
-Specific scientific questions can be written directly as character
-strings. Factor-level names stand for their adjusted profiles. The
-right-hand side of each equation must currently be zero.
+Write each comparison as a separate character string. Factor-level
+names stand for their adjusted profiles. We test whether the specified
+difference is zero, so \code{"HF - BF"} and \code{"HF - BF = 0"} give
+the same test.
 
 <<specific>>=
 specific <- ordicomparisons(
@@ -240,12 +241,10 @@ specific <- ordicomparisons(
 specific
 @
 
-The second row compares BF with the average of NM and SF. Parentheses,
-addition, subtraction, unary signs, and multiplication or division by
-numeric constants are supported. A level name containing spaces or
-operator characters must be enclosed in backticks. Expressions are
-checked to allow only these linear combinations; they cannot call R
-functions.
+The second row compares BF with the average of NM and SF. You can use
+parentheses, addition, subtraction, unary signs, and multiplication or
+division by numeric constants. Enclose level names such as \code{high dose},
+\code{A-B} or \code{10} in backticks. Expressions cannot call R functions.
 
 Names can make the output easier to read.
 
@@ -315,9 +314,13 @@ then tests that difference with a pseudo-$F$ statistic.
 
 \subsection{Testing comparisons together and adjusting p-values}
 
-Several comparison rows can be tested together with \code{joint = TRUE}.
-The result is one test of the whole set, with degrees of freedom
-determined by the number of independent comparisons.
+To test whether species composition differs among the four management
+types after accounting for \code{A1}, we compare HF, NM and SF with BF
+and test the three differences together.
+Writing \code{"BF = HF = NM = SF"} would put several comparisons in one
+string, which \code{ordicomparisons()} rejects. We can specify all three
+differences with \code{"trt.vs.ctrl"} and request one test with
+\code{joint = TRUE}.
 
 <<joint>>=
 ordicomparisons(mod, "Management", comparison = "trt.vs.ctrl",
@@ -325,8 +328,9 @@ ordicomparisons(mod, "Management", comparison = "trt.vs.ctrl",
             permutations = perm)
 @
 
-A joint test asks whether any of the specified differences is present.
-It does not identify which comparison is responsible. Comparisons that
+The three independent differences give the numerator of the pseudo-$F$
+statistic three degrees of freedom. We need separate comparisons to
+identify which management types differ. Comparisons that
 can be obtained by combining the others do not add degrees of freedom.
 For example, C--B can be obtained by subtracting B--A from C--A, so
 the three pairwise comparisons among A, B, and C give a joint test with
@@ -733,8 +737,8 @@ The following restrictions currently apply:
   \item the model must have been fitted with the formula interface and
     must not contain redundant explanatory variables (an aliased
     constraint matrix);
-  \item character expressions must be linear and have zero on the
-    right-hand side;
+  \item each character string specifies one linear comparison. If it
+    includes an equals sign, the right-hand side must be zero;
   \item ratios between fitted levels, nonlinear functions,
     inequalities, equivalence regions, and non-zero null values are not
     supported;

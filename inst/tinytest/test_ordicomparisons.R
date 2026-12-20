@@ -358,6 +358,59 @@ joint <- ordicomparisons(mod, "Management", comparison = "trt.vs.ctrl",
 expect_equal(nrow(joint), 1L)
 expect_equal(joint$Df, 3L)
 
+### A chain of equalities must not become an alternating sum. To test
+### equality of all four levels, specify three differences jointly.
+for (eq in c("BF = HF = NM = SF", "(BF = HF) - (NM = SF)",
+             "BF - HF = 0 = 0", "b1 = b2 = b3 = b4"))
+    expect_error(ordicomparisons(sc, eq, joint = TRUE, permutations = per),
+                 pattern = "joint = TRUE")
+for (eq in c("HF = BF", "HF - BF + 1 = 1", "HF - BF = NM - NM",
+             "HF - BF + 1 = 0", "HF - BF = 0 * NM"))
+    expect_error(ordicomparisons(mod, "Management", eq, permutations = per),
+                 pattern = "zero")
+equal <- ordicomparisons(mod, "Management",
+    comparison = c("HF - BF", "NM - BF = 0", "(SF - BF) = 0L"),
+    joint = TRUE, permutations = per)
+expect_equal(equal$Df, 3L)
+expect_equal(equal$F, joint$F)
+expect_identical(equal[["Pr(>F)"]], joint[["Pr(>F)"]])
+
+### Reading the automatic labels back must recover the same signed
+### contrasts. Reversing all the signs would leave F and p unchanged.
+helm <- ordicomparisons(mod, "Management", "helmert", permutations = per)
+expect_identical(helm$Comparison,
+                 c("HF - BF", "2*NM - BF - HF", "3*SF - BF - HF - NM"))
+## Rounding the last row to 15 digits makes its weights fail to sum to zero.
+label.weights <- rbind(c(-1, -1, 1, 1), c(0.1, 0.2, -0.1, -0.2),
+                       (1 + 6e-15) * c(1, 1, -2, 0))
+for (spec in list("helmert", "deviation", "poly", label.weights)) {
+    generated <- ordicomparisons(mod, "Management", spec, permutations = per)
+    parsed <- ordicomparisons(mod, "Management", generated$Comparison,
+                              permutations = per)
+    expect_equal(attr(parsed, "comparison.matrices")$comparisons,
+                 attr(generated, "comparison.matrices")$comparisons,
+                 tolerance = 1e-14)
+}
+zero.row <- ordicomparisons(mod, "Management", rbind(c(0, 0, 0, 0), c(-1, 1, 0, 0)),
+                           joint = TRUE, permutations = per)
+expect_identical(zero.row$Comparison, "0; HF - BF")
+
+### Equals signs and operators in a level name are part of the name.
+for (labs in list(c("A=B", "high dose", "N-M", "10"), c("", "if", "a`b", "="))) {
+    label.dat <- dune.env
+    levels(label.dat$Management) <- labs
+    label.fit <- rda(dune ~ Management, data = label.dat)
+    generated <- ordicomparisons(label.fit, "Management", "helmert",
+                                 permutations = per)
+    parsed <- ordicomparisons(label.fit, "Management",
+                              paste(generated$Comparison, "= 0"), permutations = per)
+    expect_identical(lapply(attr(parsed, "comparison.matrices")$comparisons, unname),
+                     lapply(attr(generated, "comparison.matrices")$comparisons, unname))
+    expect_equal(parsed$F, helm$F)
+}
+expect_error(ordicomparisons(label.fit, "Management", '`if` - `=` = ""',
+                             permutations = per), pattern = "zero")
+
 ### Interactions, explicit moderator values, and grouped comparisons
 set.seed(10)
 idat <- expand.grid(trt = factor(c("A", "B", "C")),

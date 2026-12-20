@@ -830,25 +830,36 @@ print.vegan_comparisons <- function(x, ...)
     expr <- tryCatch(str2lang(expression), error = function(e)
         stop("invalid comparison expression: ", conditionMessage(e)))
     zero <- setNames(numeric(length(keys)), keys)
-    walk <- function(e) {
+    badEquation <- function()
+        stop("write one comparison per string, e.g. 'A - B = 0'. ",
+             "The right-hand side must be zero. To test several differences ",
+             "together, supply a vector and set 'joint = TRUE'.")
+    walk <- function(e, numeric.only = FALSE) {
         if (is.numeric(e) && length(e) == 1L)
             return(list(coef = zero, constant = as.numeric(e)))
-        if (is.name(e)) {
+        ## R has no empty symbol. An empty factor level is written as "".
+        if (is.name(e) || identical(e, "")) {
+            if (numeric.only)
+                badEquation()
             nm <- as.character(e)
-            if (!nm %in% keys)
+            i <- match(nm, keys)
+            if (is.na(i))
                 stop(gettextf("unknown comparison name '%s'", nm))
             z <- zero
-            z[[nm]] <- 1
+            z[i] <- 1
             return(list(coef = z, constant = 0))
         }
-        if (!is.call(e)) stop("comparison expressions must be linear")
+        if (!is.call(e) || !is.name(e[[1L]]) || !is.null(names(e)))
+            stop("comparison expressions must be linear")
         op <- as.character(e[[1L]])
-        if (op == "(")
-            return(walk(e[[2L]]))
-        if (!op %in% c("+", "-", "*", "/", "="))
+        if (op == "=")
+            badEquation()
+        if (op == "(" && length(e) == 2L)
+            return(walk(e[[2L]], numeric.only))
+        if (!op %in% c("+", "-", "*", "/"))
             stop(gettextf("operator '%s' is not allowed", op))
         if (length(e) == 2L && op %in% c("+", "-")) {
-            a <- walk(e[[2L]])
+            a <- walk(e[[2L]], numeric.only)
             if (op == "-") {
                 a$coef <- -a$coef
                 a$constant <- -a$constant
@@ -856,11 +867,11 @@ print.vegan_comparisons <- function(x, ...)
             return(a)
         }
         if (length(e) != 3L) stop("invalid linear comparison expression")
-        a <- walk(e[[2L]])
-        b <- walk(e[[3L]])
+        a <- walk(e[[2L]], numeric.only)
+        b <- walk(e[[3L]], numeric.only)
         if (any(!is.finite(c(a$coef, a$constant, b$coef, b$constant))))
             stop("comparison expressions must have finite weights and constants")
-        if (op %in% c("+", "-", "=")) {
+        if (op %in% c("+", "-")) {
             s <- if (op == "+") 1 else -1
             return(list(coef = a$coef + s * b$coef,
                         constant = a$constant + s * b$constant))
@@ -879,23 +890,47 @@ print.vegan_comparisons <- function(x, ...)
         list(coef = a$coef / b$constant,
              constant = a$constant / b$constant)
     }
+    ## An optional top-level equation states the null hypothesis. Allow
+    ## only a numeric zero on the right, independently of the left side.
+    if (is.call(expr) && identical(expr[[1L]], as.name("="))) {
+        if (length(expr) != 3L || !is.null(names(expr)))
+            badEquation()
+        rhs <- walk(expr[[3L]], numeric.only = TRUE)
+        if (!isTRUE(rhs$constant == 0))
+            badEquation()
+        expr <- expr[[2L]]
+    }
     z <- walk(expr)
     if (any(!is.finite(c(z$coef, z$constant))))
         stop("comparison expressions must have finite weights and constants")
     if (z$constant != 0)
-        stop("only comparisons with a zero right-hand side are supported")
+        stop("the constant term in a comparison must be zero")
     unname(z$coef)
 }
 
 .comparisonLabels <- function(A, keys)
 {
+    quoted <- make.names(keys) != keys & nzchar(keys)
+    keys[quoted] <- encodeString(keys[quoted], quote = "`")
+    keys[!nzchar(keys)] <- '""'
     apply(A, 1L, function(a) {
-        pos <- which(a > 0)
-        neg <- which(a < 0)
-        fmt <- function(i) paste0(ifelse(abs(a[i]) == 1, "",
-                                         paste0(abs(a[i]), "*")),
-                                  keys[i], collapse = " + ")
-        paste0(fmt(pos), " - ", fmt(neg))
+        take <- which(a != 0)
+        if (!length(take))
+            return("0")
+        terms <- keys[take]
+        a <- a[take]
+        weighted <- abs(a) != 1
+        if (any(weighted)) {
+            ## Keep simple decimals short, but retain enough digits to
+            ## recover the weights when the label is used as an expression.
+            w <- abs(a[weighted])
+            text <- sprintf("%.15g", w)
+            more <- as.numeric(text) != w
+            text[more] <- sprintf("%.17g", w[more])
+            terms[weighted] <- paste0(text, "*", terms[weighted])
+        }
+        paste0(paste(terms[a > 0], collapse = " + "), " - ",
+               paste(terms[a < 0], collapse = " - "))
     })
 }
 
