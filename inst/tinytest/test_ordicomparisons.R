@@ -757,26 +757,65 @@ for (coding in c("contr.sum", "contr.helmert")) {
 expect_equal(cca.sum.cmp[["Pr(>F)"]], ccacmp[["Pr(>F)"]],
              info = "partial CCA p-values are invariant to coding")
 
-### Swapping whole habitats can put the tested direction in the permuted null
+### After the first two habitat swaps, both treatment differences are
+### confounded with other effects. The last swap mixes treatments in
+### the first habitat, where the difference remains estimable.
 set.seed(9)
 swap.dat <- expand.grid(replicate = seq_len(5), g = factor(c("A", "B")),
                         habitat = factor(1:2))
 swap.y <- rnorm(nrow(swap.dat)) + with(swap.dat, 0.3*(g == "B" & habitat == 1))
 swap.per <- rbind(c(11:20, 1:10), c(11:20, 10:1), c(12:20, 11, 1:10))
 swap.mod <- rda(swap.y ~ g * habitat, data = swap.dat)
-swap.cmp <- ordicomparisons(swap.mod, "g", by = "habitat",
-                            permutations = swap.per)
+expect_warning(swap.cmp <- ordicomparisons(swap.mod, "g", by = "habitat",
+               permutations = swap.per, adjust = "holm"),
+               pattern = "row 1.*could not separate.*2 of 3.*row 2.*3 of 3.*NA")
 expect_true(all(swap.cmp$F > 0))
-expect_equal(swap.cmp[["Pr(>F)"]], rep(1/4, 2),
-             info = "fully conditioned permutations contribute zero inertia")
+expect_equal(attr(swap.cmp, "rank.loss")[, "complete"], c(2L, 3L))
+expect_equal(swap.cmp$N.Perm, c(3L, 3L))
+expect_equal(swap.cmp[["Pr(>F)"]], c(1/4, NA_real_))
+expect_equal(swap.cmp[["Pr(>F).adj"]], c(1/2, NA_real_))
+expect_warning(swap.all <- ordicomparisons(swap.mod, "g", by = "habitat",
+               permutations = swap.per[1:2, ]), pattern = "2 of 2.*NA")
+expect_true(all(is.na(swap.all[["Pr(>F)"]])))
+expect_equal(swap.all$F, swap.cmp$F)
+### The two comparisons are confounded in different permutations.
+expect_warning(swap.each <- ordicomparisons(swap.mod, "g", by = "habitat",
+               permutations = rbind(swap.per[3, ], c(11:20, 2:10, 1))),
+               pattern = "For each comparison.*1 of 2")
+expect_true(all(is.finite(swap.each[["Pr(>F)"]])))
+expect_warning(swap.tab <- anova(swap.mod, "g", "pairwise", NULL, NULL,
+               "habitat", by = "contrast", permutations = swap.per,
+               parallel = 2), pattern = "2 of 3.*3 of 3")
+expect_equal(swap.tab[["Pr(>F)"]], swap.cmp[["Pr(>F)"]])
+expect_identical(attr(swap.tab, "rank.loss"), attr(swap.cmp, "rank.loss"))
+
+### In the first two permutations the two tested columns become
+### collinear, though neither column is zero. The third is a tie.
+loss.dat <- data.frame(g = factor(rep(LETTERS[1:4], each = 2)))
+loss.y <- c(1:6, 9:10)
+loss.mod <- rda(loss.y ~ g, data = loss.dat)
+loss.per <- rbind(c(1:2, 5:8, 3:4), c(1:2, 7:8, 3:6), c(2, 1, 3:8))
+for (spec in list(c("B-A", "D-C"), c("B-A+D-C", "B-A-(D-C)"))) {
+    expect_warning(loss.joint <- ordicomparisons(loss.mod, "g", spec,
+                   joint = TRUE, permutations = loss.per),
+                   pattern = "fewer independent contrasts.*2 of 3")
+    expect_equal(loss.joint$Df, 2L)
+    expect_equal(loss.joint[["Pr(>F)"]], 2/4)
+    expect_equal(attr(loss.joint, "rank.loss")[1, ], c(complete = 0L, partial = 2L))
+}
+expect_warning(loss.part <- ordicomparisons(loss.mod, "g", c("B-A", "D-C"),
+               joint = TRUE, permutations = loss.per[1:2, ]),
+               pattern = "fewer independent contrasts.*2 of 2")
+expect_equal(loss.part[["Pr(>F)"]], 1/3)
 
 ### Degrees of freedom describe the design even when axes are filtered
 zero.dat <- data.frame(g = factor(rep(LETTERS[1:3], each = 4)))
 zero.y <- rep(c(-2, -1, 1, 2), 3) + rep(c(0, 0, 5), each = 4)
 zero.per <- shuffleSet(nrow(zero.dat), 19)
 zero.mod <- rda(zero.y ~ g, data = zero.dat)
-zero.cmp <- ordicomparisons(zero.mod, "g", comparison = "B - A = 0",
-                            permutations = zero.per)
+expect_silent(zero.cmp <- ordicomparisons(zero.mod, "g", comparison = "B - A = 0",
+                                          permutations = zero.per))
+expect_true(is.null(attr(zero.cmp, "rank.loss")))
 expect_equal(zero.cmp$Df, 1)
 expect_equal(zero.cmp$F, 0, tolerance = 1e-12)
 expect_equal(zero.cmp[["Pr(>F)"]], 1)

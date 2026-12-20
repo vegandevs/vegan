@@ -61,7 +61,11 @@ permutest(x, ...)
     formula. In \code{anova}, \code{by = "contrast"} calls
     \code{\link{ordicomparisons}} using arguments supplied through \code{\dots}
     and returns an ANOVA table. Grouping values appear in the row labels,
-    and adjusted p-values are included when requested. This option requires
+    and adjusted p-values are included when requested. If the effect
+    of interest is confounded with other model effects in every
+    permutation, the p-value is \code{NA}. See \code{\link{ordicomparisons}}
+    for an example and details of the \code{rank.loss} attribute.
+    This option requires
     a reduced-model permutation test with \code{permustat = "pseudo-F"}.
     \code{by} cannot be used together with
     \code{first = TRUE}.}

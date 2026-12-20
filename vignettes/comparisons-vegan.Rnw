@@ -85,7 +85,7 @@ comparison gives the same test. Inspect the community data, fitted
 values, or ordination scores when the ecological direction of a
 difference is also needed.
 
-All the examples contained here use just 99 permutations to keep the vignette quick to
+Most examples use just 99 permutations to keep the vignette quick to
 build. More permutations should normally be used in an analysis. With
 99 permutations, the smallest attainable permutation $p$-value is
 0.01.
@@ -607,6 +607,56 @@ test. An integer gives the number of workers; an existing socket
 cluster may also be supplied. Tests run serially by default, unless
 the user has changed the \code{mc.cores} option.
 
+\subsection{Choosing an appropriate permutation design}
+
+Suppose we randomly assigned treatments A and B to plots within each of
+three sites. We measured plant cover on two plots per treatment at each
+site. The four plots at each site appear in the order A, A, B, B.
+
+<<site-trial>>=
+trial <- expand.grid(plot = 1:2, treatment = c("A", "B"),
+                     site = factor(1:3))
+cover <- c(1, 2, 4, 5, 4, 2, 7, 5, 3, 7, 2, 5)
+fit <- rda(cover ~ treatment * site, data = trial)
+@
+
+At site 1, mean cover is 4.5 for B and 1.5 for A. Could this difference
+of 3 have arisen by chance? Suppose we move site 2 or site 3 into the
+place of site 1, keeping the plots in their original order.
+
+<<rotate-sites,eval=false>>=
+rotate <- rbind(c(5:12, 1:4), c(9:12, 1:8))
+result <- ordicomparisons(fit, "treatment", by = "site",
+                          permutations = rotate)
+attr(result, "rank.loss")
+@
+
+For the comparison at site 1, we first account for treatment differences
+at sites 2 and 3. At each of those sites the mean residual is now zero
+for both A and B. Moving the residuals to site 1 keeps the A plots
+together and the B plots together. The difference is therefore always
+zero. We learn nothing about how much it might vary by chance.
+
+The same problem arises at all three sites. The function issues a
+warning and reports the observed $F$ statistics with \code{NA}
+$p$-values. The \code{complete} column of \code{attr(result, "rank.loss")}
+records both permutations for each site.
+
+We randomised treatments within sites, so we should permute plots within sites.
+
+<<shuffle-plots>>=
+set.seed(42)
+ordicomparisons(fit, "treatment", by = "site", permutations = 99,
+                strata = trial$site)
+@
+
+In a joint test for two sites, we might still be able to estimate the
+treatment difference at just one site after permutation. The
+\code{partial} column counts such cases. When the function reports a
+$p$-value, it uses all permutations. Check the permutation design before
+interpreting the result. Adjustment for multiple testing includes all
+requested comparisons and leaves missing $p$-values as \code{NA}.
+
 \section{Comparisons for CCA, distance-based RDA, and PERMANOVA}
 
 The user interface is shared by RDA, CCA, and distance-based RDA. The
@@ -799,8 +849,11 @@ eigenvalues are retained.
 
 With \code{model = "reduced"}, \code{permutest.cca()} permutes residuals
 after fitting the conditioning variables and recomputes both inertias.
-Tested directions in the permuted conditioning space contribute zero
-inertia. With $K$ permutations,
+For each permutation, the rank of the comparison is the number of
+independent contrasts we can estimate after accounting for the other
+effects. A comparison of rank zero contributes zero inertia. If the
+rank is zero in every permutation, the $p$-value is unavailable.
+Otherwise, with $K$ permutations,
 \[
   p=\frac{1+\#\{F^{(b)}\geq F_{obs}\}}{1+K}.
 \]

@@ -304,7 +304,8 @@ SEXP do_getF(SEXP perms, SEXP E, SEXP QR, SEXP QZ,  SEXP effects,
 	error("\'permutations\' matrix should have %d columns, but it has %d",
 	      nr, ncols(perms));
     double ev1, ev0, ev;
-    SEXP ans = PROTECT(allocMatrix(REALSXP, nperm, nterms + 1));
+    int COMPARISON = asLogical(isComparison);
+    SEXP ans = PROTECT(allocMatrix(REALSXP, nperm, nterms + 1 + COMPARISON));
     double *rans = REAL(ans);
     memset(rans, 0, nperm * (nterms + 1) * sizeof(double));
     SEXP Y = PROTECT(duplicate(E));
@@ -335,7 +336,7 @@ SEXP do_getF(SEXP perms, SEXP E, SEXP QR, SEXP QZ,  SEXP effects,
     /* work array and variables for QR decomposition */
     double *qty = (double *) R_alloc(nr, sizeof(double));
     double dummy[1] = {0.0};
-    int info, qrkind, one = 1, COMPARISON = asLogical(isComparison);
+    int info, qrkind, one = 1;
     /* Weighted methods currently need re-evaluation of QR
        decomposition (probably changed in the future, but now for the
        compatibility with the current code). For this we need to
@@ -458,6 +459,10 @@ SEXP do_getF(SEXP perms, SEXP E, SEXP QR, SEXP QZ,  SEXP effects,
 	    F77_CALL(dqrdc2)(qr, &nr, &nr, &nx, &qrtol, &qrank,
 	       qraux, pivot, qrwork);
 	}
+	/* A comparison can lose rank even when none of the individual
+	 * columns vanish. Record the rank after the final QR decomposition. */
+	if (COMPARISON)
+	    rans[k + (nterms + 1) * nperm] = qrank;
 	/* A single pseudo-F needs only the two inertias. Split Q'Y at
 	 * the fitted rank to avoid subtracting nearly equal totals.
 	 * For distances use the signed diagonal of Q'GQ. */

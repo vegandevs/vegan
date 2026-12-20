@@ -225,12 +225,19 @@ ordicomparisons.vegan_contrasts <-
             names(group) <- make.unique(c(names(tab), names(group)))[-seq_along(tab)]
             tab <- cbind(group, tab, row.names = NULL)
         }
-        tab
+        list(tab = tab, loss = z$loss)
     })
-    out <- do.call(rbind, ans)
+    out <- do.call(rbind, lapply(ans, `[[`, "tab"))
     rownames(out) <- NULL
+    loss <- do.call(rbind, lapply(ans, `[[`, "loss"))
+    if (any(loss > 0L)) {
+        attr(out, "rank.loss") <- loss
+        .warnComparisonLoss(loss, nrow(perm))
+    }
+    ## An unavailable p-value must not shrink the requested family.
     if (adjust != "none")
-        out[["Pr(>F).adj"]] <- p.adjust(out[["Pr(>F)"]], method = adjust)
+        out[["Pr(>F).adj"]] <- p.adjust(out[["Pr(>F)"]], method = adjust,
+                                       n = nrow(out))
     attr(out, "comparison.matrices") <- list(
         profiles = R, comparisons = lapply(specs, `[[`, "L"))
     attr(out, "contrasts") <- object
@@ -767,9 +774,48 @@ print.vegan_comparisons <- function(x, ...)
     class(fit) <- class(object)
     tst <- permutest.cca(fit, permutations = permutations,
                          model = "reduced", parallel = parallel)
-    eps <- sqrt(.Machine$double.eps)
-    p <- (sum(tst$F.perm >= tst$F.0 - eps) + 1) / (tst$nperm + 1)
-    list(df = rank, inertia = contrast, F = unname(tst$F.0), p = p)
+    ## An estimable contrast can have zero inertia. Use the rank of the
+    ## permuted design to detect confounding with other effects.
+    loss <- c(complete = sum(tst$perm.rank == 0),
+              partial = sum(tst$perm.rank > 0 & tst$perm.rank < rank))
+    if (tst$nperm > 0L && loss["complete"] == tst$nperm) {
+        p <- NA_real_
+    } else {
+        eps <- sqrt(.Machine$double.eps)
+        p <- (sum(tst$F.perm >= tst$F.0 - eps) + 1) / (tst$nperm + 1)
+    }
+    list(df = rank, inertia = contrast, F = unname(tst$F.0), p = p,
+         loss = loss)
+}
+
+.warnComparisonLoss <- function(loss, nperm)
+{
+    ## Equal counts need not refer to the same permutations in each row.
+    complete <- loss[, "complete"]
+    partial <- loss[, "partial"]
+    count <- function(n) {
+        if (nperm == 1L) "the supplied permutation" else
+            sprintf("%d of %d permutations", n, nperm)
+    }
+    msg <- vapply(unique(complete[complete > 0L]), function(n) {
+        rows <- which(complete == n)
+        where <- if (length(rows) == 1L)
+            paste("For row", rows)
+        else if (length(rows) == nrow(loss))
+            "For each comparison"
+        else
+            paste("For each of rows", paste(rows, collapse = ", "))
+        paste0(where, ", the model could not separate the effect of interest ",
+               "from the other effects in ", count(n), ".")
+    }, "")
+    if (any(partial > 0))
+        msg <- c(msg, paste0("The model could estimate fewer independent ",
+                             "contrasts for the joint test in ",
+                             count(partial), "."))
+    if (any(complete == nperm))
+        msg <- c(msg, "The p-value is NA when this happens in every permutation.")
+    warning(paste(c(msg, "Check the permutation design."), collapse = " "),
+            call. = FALSE)
 }
 
 .comparisonsAnova <- function(x, object)
@@ -796,6 +842,7 @@ print.vegan_comparisons <- function(x, ...)
                                paste("Model:", c(object$call)))
     attr(keep, "Random.seed") <- attr(x, "Random.seed")
     attr(keep, "control") <- attr(x, "control")
+    attr(keep, "rank.loss") <- attr(x, "rank.loss")
     class(keep) <- c("anova.cca", "anova", "data.frame")
     keep
 }

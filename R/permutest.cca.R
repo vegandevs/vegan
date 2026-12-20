@@ -300,7 +300,9 @@ permutest.default <- function(x, ...)
     } else {
         num <- tmp[,1]
         den <- tmp[,2]
-        F.perm <- tmp[,3, drop=FALSE]
+        ## For comparisons do_getF also returns the rank before the
+        ## F column, so it travels with the statistics in parallel runs.
+        F.perm <- tmp[, ncol(tmp), drop = FALSE]
         ## A small residual amplifies round-off in F. Use the observed
         ## values when both inertias agree to projection precision.
         if (nperm && !first && is.finite(F.0)) {
@@ -324,6 +326,8 @@ permutest.default <- function(x, ...)
                 num = num, den = den, df = c(q, r), nperm = nperm,
                 method = x$method, inertia = x$inertia, first = first,
                 termlabels = termlabs)
+    if (isComparison)
+        sol$perm.rank <- tmp[, 3L]
     sol$Random.seed <- attr(permutations, "seed")
     sol$control <- attr(permutations, "control")
     if (!missing(strata)) {

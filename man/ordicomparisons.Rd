@@ -105,26 +105,42 @@ within-group and explicit profile-row comparisons. The within-group results
 appear first. The profile-row results have missing values in grouping columns.
 
 Each requested comparison is tested separately by default. With
-\code{joint = TRUE}, their compiled design-space rows are stacked, reduced to
-their independent rank, and tested once. Separate tests share one validated
+\code{joint = TRUE}, the function tests the comparisons together.
+The number of independent contrasts determines the degrees of freedom
+for the joint test. Separate tests share one validated
 permutation matrix. The \code{parallel} argument is passed to each individual
 \code{permutest.cca} call, so comparisons are processed sequentially while
 permutations within a test may run in parallel.
 
-Internally, the fitted-model space allowed under the comparison null is added
-to original \code{Condition} terms, and the complementary tested space is
-chosen orthogonal to it in the geometry of the fitted method. This keeps
-the observed and permutation statistics independent of equivalent factor
-codings. Degrees of freedom come from the fitted design, and inertia is
-calculated directly from the response projections. A comparison can be
-tested when it explains no inertia, provided the model has nonzero
-residual inertia. Distance-based tests retain signed inertia.
-Coefficients are neither reported nor tested individually.
+For each comparison the function fits a reduced model that sets the
+requested difference to zero. This model retains the other effects,
+including any \code{Condition} terms. The test measures how much
+additional inertia the comparison explains. It does not test individual
+model coefficients. Equivalent factor codings give the same observed
+and permuted statistics. Distance-based tests retain signed inertia.
 
 The permutation design must allow the observations to be exchanged under
 the comparison null hypothesis. Restrictions on permutations should reflect
 the sampling or experimental design. Using residuals after accounting for
 other variables does not, by itself, provide an exact test for every design.
+
+Suppose treatments A and B were randomly assigned to plots within each
+of three sites. To compare A and B at site 1, we first account for
+treatment differences at sites 2 and 3. At each of those sites the
+mean residual is now the same for A and B. Suppose we move the residuals
+from either site to site 1, matching A plots with A plots and B plots
+with B plots. The treatment difference at site 1 will always be zero.
+To reflect the randomisation used in this experiment, permute plots
+within sites, for example with \code{strata = trial$site}.
+
+The function warns if, after permutation, the effect of interest cannot
+be estimated separately from the other effects in the model. For a
+joint test, this can affect some or all of the independent contrasts.
+If no contrast is estimable in any permutation, the function reports
+the observed statistic and returns \code{NA} for the p-value. Otherwise
+it uses all permutations to calculate the p-value. An observed
+difference of zero does not trigger the warning. The test still
+requires nonzero residual inertia.
 
 See \code{vignette("comparisons-vegan")} for a user-oriented guide and a
 technical appendix.
@@ -133,7 +149,16 @@ technical appendix.
 A data frame of class \code{"vegan_comparisons"} containing the comparison,
 degrees of freedom, inertia, proportion of total inertia, pseudo-\eqn{F}, and
 permutation p-value. Grouping variables and adjusted p-values are included
-when requested. The \code{contrasts} attribute retains the
+when requested. An unavailable p-value stays \code{NA} after adjustment.
+The adjustment counts all requested comparisons.
+
+If the function issues this warning, the \code{rank.loss} attribute
+gives counts for each result row. The \code{complete} column counts
+permutations in which no contrast was estimable. The \code{partial}
+column counts permutations in which at least one independent contrast
+remained estimable but the number fell below the original \code{Df}.
+
+The \code{contrasts} attribute retains the
 \code{ordicontrasts} object used to define the comparisons, of class
 \code{"vegan_contrasts"}. Its rows are identified by \code{Profile}, and
 its \code{profile.matrix} attribute contains the averaged model-matrix rows.
