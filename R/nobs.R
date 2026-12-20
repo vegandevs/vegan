@@ -5,9 +5,14 @@
 
 `nobs.betadisper` <- function(object, ...) length(object$distances)
 
-`nobs.cca` <- function(object, ...) max(NROW(object$pCCA$u),
-                                        NROW(object$CCA$u),
-                                        NROW(object$CA$u))
+`nobs.cca` <- function(object, ...)
+{
+    ## adonis2 fits have the working matrix but no ordination scores.
+    if (!is.null(object$Ybar))
+        return(nrow(object$Ybar))
+    ## Older ordination objects did not store the working matrix.
+    max(NROW(object$pCCA$u), NROW(object$CCA$u), NROW(object$CA$u))
+}
 
 `nobs.CCorA` <- function(object, ...) NROW(object$Cy)
 

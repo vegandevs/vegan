@@ -12,6 +12,8 @@
     if (!is.null(by)) {
         by <- match.arg(by, c("terms", "margin", "axis", "onedf",
                               "contrast"))
+        if (by == "axis" && inherits(object, "adonis2_fit"))
+            .adonisNoAxes()
         if (by == "contrast") {
             if (permustat != "pseudo-F")
                 stop("contrast comparisons require 'permustat = \"pseudo-F\"'")
@@ -30,18 +32,24 @@
             return(.comparisonsAnova(cmp, object))
         }
     }
+    ## The original call may include options for a different test.
+    ## Keep it intact on the saved fit for update().
+    if (inherits(object, "adonis2_fit"))
+        object$call <- object$formula
     if (test == "parametric") {
         if (permustat == "modified-F")
             stop("'permustat = \"modified-F\"' requires a permutation test")
         permutations <- 0
     }
     ## permutation matrix
-    N <- nrow(object$CA$u)
+    N <- nobs(object)
     permutations <- getPermuteMatrix(permutations, N, strata = strata)
     seed <- attr(permutations, "seed")
     control <- attr(permutations, "control")
     ## see if this was a list of ordination objects
     dotargs <- list(...)
+    if (inherits(object, "adonis2_fit") && isTRUE(dotargs$first))
+        .adonisNoAxes()
     ## we do not want to give dotargs to anovaCCAlist, but we
     ## evaluate 'parallel' and 'model' here
     if (length(dotargs)) {
@@ -117,11 +125,9 @@
     else
         varname <- "ChiSquare"
     colnames(table) <- c("Df", varname, "F", "Pr(>F)")
-    stathead <- if (permustat == "modified-F")
-        "Modified pseudo-F allowing heterogeneous dispersions\n"
-    else ""
     head <- paste0("Permutation test for ", tst$method, " under ",
-                  tst$model, " model\n", stathead, howHead(control))
+                   tst$model, " model\n",
+                   .ccaTestHead(object, permutations, permustat))
     mod <- paste("Model:", c(object$call))
     if (varname == "SumOfSqs")
         mod <- paste0(mod, "\nSumOfSqs is ", object$inertia)
@@ -140,4 +146,17 @@
     if (test == "parametric")
         sol <- anovaCCAparametric(object, sol)
     sol
+}
+
+## A design can store the entire set of possible permutations even
+## when the test uses only a sample of them.
+.ccaTestHead <- function(object, permutations, permustat = "pseudo-F")
+{
+    statistic <- if (permustat == "modified-F")
+        "Modified pseudo-F allowing heterogeneous dispersions\n"
+    else if (inherits(object, "adonis2_fit"))
+        "Ordinary pseudo-F statistic\n"
+    else ""
+    paste0(statistic, howHead(attr(permutations, "control"),
+                              nperm = nrow(permutations)))
 }

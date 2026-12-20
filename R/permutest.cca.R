@@ -11,6 +11,12 @@ permutest.default <- function(x, ...)
               permustat = c("pseudo-F", "modified-F"), groups = NULL)
 {
     permustat <- match.arg(permustat)
+    if (inherits(x, "adonis2_fit")) {
+        if (first)
+            .adonisNoAxes()
+        if (!is.null(x$formula))
+            x$call <- x$formula
+    }
     if (permustat == "modified-F") {
         if (inherits(x, "capscale"))
             stop("'permustat = \"modified-F\"' is not available for capscale")
@@ -108,7 +114,7 @@ permutest.default <- function(x, ...)
                     group.size = group.info$size,
                     group.dispersion = observed$dispersion,
                     dispersion.coefficients = observed$coefficients,
-                    nperm = nperm, method = x$method, first = FALSE,
+                    nperm = nperm, method = x$method, inertia = x$inertia, first = FALSE,
                     termlabels = "Model")
         sol$Random.seed <- attr(permutations, "seed")
         sol$control <- attr(permutations, "control")

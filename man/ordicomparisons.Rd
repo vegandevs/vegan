@@ -26,8 +26,9 @@ ordicomparisons(object, ...)
 \method{print}{vegan_comparisons}(x, ...)
 }
 \arguments{
-\item{object}{A formula-fitted constrained ordination object, or a profile
-table returned by \code{ordicontrasts}.}
+\item{object}{A constrained ordination fitted with a formula, a model
+retained with \code{\link{adonis2}} and \code{return = "model"}, or a
+profile table returned by \code{ordicontrasts}.}
 \item{variable}{The name of the column whose factor levels you want to
 compare. For example, use \code{"g"} for \code{relevel(g, "B")}.}
 \item{comparison}{A built-in comparison name, character equations, a named
@@ -73,6 +74,9 @@ Tests use the ordinary pseudo-\eqn{F} statistic. The modified statistic
 selected by \code{permustat = "modified-F"} in \code{anova.cca} and
 \code{adonis2} is currently limited to omnibus group tests and is not
 available for these contrast-specific reduced-model tests.
+For a retained \code{adonis2} model, specify the permutation design in
+\code{ordicomparisons}. Test settings in the original \code{adonis2}
+call do not carry over.
 
 When you supply a fitted model, \code{ordicomparisons} calls
 \code{ordicontrasts} to construct the profiles before testing the

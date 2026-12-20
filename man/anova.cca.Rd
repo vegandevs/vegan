@@ -37,12 +37,16 @@ permutest(x, ...)
 
   \item{object}{One or several result objects from \code{\link{cca}},
     \code{\link{rda}}, \code{\link{dbrda}} or
-    \code{\link{capscale}}. For a single object, a test specified in
+    \code{\link{capscale}}. You can also use models retained with
+    \code{\link{adonis2}} and \code{return = "model"}. Specify the
+    permutation design and test statistic when you call \code{anova}.
+    Retained models have no ordination axes, so \code{by = "axis"} and
+    \code{first = TRUE} are unavailable. For a single object, a test specified in
     \code{by} or an overall test is given. If there are several result
     objects, they should be nested, and they are compared against
     previous model in the order of nestedness. }
 
-  \item{x}{A single ordination result object.}
+  \item{x}{A single ordination result or retained \code{adonis2} model.}
 
   \item{permutations}{a list of control values for the permutations
     as returned by the function \code{\link[permute]{how}}, or the

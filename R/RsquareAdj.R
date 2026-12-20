@@ -25,7 +25,12 @@
     else
         R2 <- x$CCA$tot.chi/x$tot.chi
     m <- x$CCA$qrank
-    n <- nrow(x$CCA$u)
+    n <- nobs(x)
+    ## Conditioning can leave no independent constraints.
+    if (inherits(x, "adonis2_fit") && is.null(x$CCA)) {
+        R2 <- 0 / x$tot.chi
+        m <- 0
+    }
     if (is.null(x$pCCA) || x$pCCA$rank == 0) {
         radj <- RsquareAdj(R2, n, m)
     } else {

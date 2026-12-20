@@ -295,7 +295,13 @@ ordicomparisons.vegan_contrasts <-
 
 print.vegan_comparisons <- function(x, ...)
 {
-    cat("Permutation comparisons for constrained ordination\n")
+    if (isTRUE(x$N.Perm[1L] == 0))
+        cat("Comparison statistics without permutations\n")
+    else {
+        cat("Permutation comparisons for constrained ordination\n")
+        if (inherits(attr(x, "model"), "adonis2_fit"))
+            cat(.adonisComparisonHead(x))
+    }
     cat("Variable:", attr(x, "variable"), "\n\n")
     print.data.frame(x, ...)
     invisible(x)
@@ -1101,6 +1107,10 @@ print.vegan_comparisons <- function(x, ...)
             call. = FALSE)
 }
 
+.adonisComparisonHead <- function(x)
+    paste0("Ordinary pseudo-F statistic under the reduced model\n",
+           howHead(attr(x, "control"), nperm = x$N.Perm[1L]))
+
 .comparisonsAnova <- function(x, object)
 {
     columns <- c("Df", "Inertia", "F", "Pr(>F)")
@@ -1123,6 +1133,11 @@ print.vegan_comparisons <- function(x, ...)
     rownames(keep) <- make.unique(labels)
     heading <- if (x$N.Perm[1L]) "Permutation test for specified comparisons\n" else
         "Comparison statistics without permutations\n"
+    if (inherits(object, "adonis2_fit")) {
+        object$call <- object$formula
+        if (x$N.Perm[1L])
+            heading <- paste0(heading, .adonisComparisonHead(x))
+    }
     attr(keep, "heading") <- c(heading, paste("Model:", c(object$call)))
     attr(keep, "Random.seed") <- attr(x, "Random.seed")
     attr(keep, "control") <- attr(x, "control")

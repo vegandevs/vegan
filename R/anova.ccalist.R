@@ -105,11 +105,11 @@
                        function(z) deparse(formula(z), width.cutoff = 500))
     head <- paste0("Permutation tests for ", method, " under ",
                   mods[[big]]$model, " model\n",
-                  howHead(attr(permutations, "control")))
+                  .ccaTestHead(object[[1L]], permutations))
     topnote <- paste("Model ", format(1L:nmodels), ": ", formulae,
                      sep = "", collapse = "\n")
     if (varname == "SumOfSqs")
-        topnote <- paste0(topnote, "\nSumOfSqs is ", object$inertia)
+        topnote <- paste0(topnote, "\nSumOfSqs is ", inertia[1L])
     structure(table, heading = c(head,topnote),
               F.perm = t(pfvals),
               class = c("anova.cca", "anova", "data.frame"))

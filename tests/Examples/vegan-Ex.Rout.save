@@ -945,6 +945,9 @@ Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’
 > ordicomparisons(afit, "Management", comparison = "reference",
 +             reference = "BF", permutations = 99)
 Permutation comparisons for constrained ordination
+Ordinary pseudo-F statistic under the reduced model
+Permutation: free
+Number of permutations: 99
 Variable: Management 
 
   Comparison Df   Inertia         R2         F N.Perm Pr(>F)

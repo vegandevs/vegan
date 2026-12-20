@@ -32,7 +32,7 @@ ordiArgAbsorber(..., shrink, origin, scaling, triangular,
                 display, choices, const, truemean, optimize, arrows, FUN)
 centroids.cca(x, mf, wt)
 getPermuteMatrix(perm, N, strata = NULL)
-howHead(x, ...)
+howHead(x, ..., nperm = getNperm(x))
 pasteCall(call, prefix = "Call:")
 veganCovEllipse(cov, center = c(0, 0), scale = 1, npoints = 100)
 veganMahatrans(x, s2, tol = sqrt(.Machine$double.eps), na.rm = FALSE)
@@ -83,7 +83,9 @@ addCailliez(d)
   \code{\link[permute]{how}} for display. The formatting is more
   compact than the one used in \code{print} in the \pkg{permute}
   package, and shows only non-default choices. This output is normally
-  used when printing the results of \pkg{vegan} permutations.
+  used when printing the results of \pkg{vegan} permutations. If the
+  test used a sample of the permutations stored in \code{x}, supply
+  the number actually used as \code{nperm}.
 
   \code{pasteCall} prints the function call so that it is nicely wrapped
   in \code{\link[utils]{Sweave}} output.

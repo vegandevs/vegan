@@ -48,7 +48,10 @@
 
 * `anova.cca` accepts `by = "contrast"` as an ANOVA-style interface to
   `ordicomparisons`. `adonis2(return = "model")` retains its fitted distance
-  model so that comparisons can be performed after fitting.
+  model for later comparisons. Specify the permutation design when
+  running each test. The retained model supports fitted and residual
+  dissimilarities and adjusted R². Use `dbrda` for ordination scores
+  and tests of individual axes.
 
 * `metaMDS` can use any MDS function as an `engine` if the function
   takes as input dissimilarities, initial configuration and number of
@@ -110,6 +113,10 @@
   was possible to use these only _via_ `hiersimu`.
 
 ## Bug Fixes
+
+* When conditioning removes all independent constraints, `anova.cca`
+  now accounts for the conditioning variables in the residual degrees
+  of freedom.
 
 * In overall permutation tests of constrained ordinations, `permutest.cca`
   could lose precision when residual inertia was small. This caused

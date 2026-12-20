@@ -11,7 +11,7 @@
     }
     else {
         table[1,] <- c(0,0,0,NA)
-        table[2,] <- c(nrow(object$CA$u) - 1, object$CA$tot.chi, NA, NA)
+        table[2,] <- c(df.residual(object), object$CA$tot.chi, NA, NA)
     }
     rownames(table) <- c("Model", "Residual")
     if (inherits(object, c("capscale", "dbrda")) && object$adjust == 1)

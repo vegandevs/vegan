@@ -707,12 +707,21 @@ ordicomparisons(afit, "Management", comparison = "trt.vs.ctrl",
             reference = "BF", permutations = perm)
 @
 
-Retaining the model requires more memory than returning the usual
-\code{adonis2()} table, so it must be requested explicitly. With
-non-Euclidean dissimilarities, the tests use the same treatment of
-negative eigenvalues as \code{dbrda()}. Their results describe differences
-in the fitted dissimilarity representation; they do not estimate changes
-in the abundance of individual species.
+With \code{return = "model"}, \code{adonis2()} fits the model without
+running a test. We supplied \code{perm} to \code{ordicomparisons()}
+when we compared management types. To use the same permutations for
+an overall test, call \code{anova(afit, permutations = perm)}.
+Specify any restrictions on permutations each time you run a test.
+Test settings in the original \code{adonis2()} call do not carry over.
+
+The retained model uses more memory than the ANOVA table. We can
+extract fitted dissimilarities and calculate adjusted $R^2$ without
+computing ordination axes. For an ordination plot or tests of individual
+axes, fit the model with \code{dbrda()} instead. Both methods account
+for negative eigenvalues when analysing non-Euclidean dissimilarities.
+The comparisons describe differences in community composition across
+management types. They do not estimate changes in the abundance of
+individual species.
 
 \section{Requesting comparisons through ANOVA}
 
