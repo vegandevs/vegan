@@ -25,7 +25,7 @@ ordicontrasts.cca <- function(object, variable, newdata = NULL, by = NULL,
         if (variable %in% by)
             stop("the focal variable cannot also be a 'by' variable")
     }
-    dat <- .comparisonData(object, newdata, by, wts)
+    dat <- .comparisonData(object, variable, newdata, by, wts)
     if (!variable %in% names(dat))
         stop(gettextf("variable '%s' was not found in the model data",
                       variable))
@@ -59,16 +59,22 @@ ordicontrasts.cca <- function(object, variable, newdata = NULL, by = NULL,
     covariates <- Filter(function(x) is.numeric(x) && any(!is.na(x)),
                          dat[covariates])
     ranges <- lapply(covariates, range, na.rm = TRUE)
-    lev <- levels(dat[[variable]])
+    lev <- levels(droplevels(dat[[variable]]))
     ordered <- is.ordered(dat[[variable]])
+    ## Use fitted levels for display and selection, but evaluate the
+    ## formula on the original inputs. For example, relevel(g, "B") must
+    ## not change the codes used by as.numeric(g) in another term.
+    original <- object$terminfo$profile.data
+    focal <- original[[variable]][match(lev, dat[[variable]])]
+    inputs <- .comparisonInputs(base[needed], original, is.data.frame(newdata))
     refs <- lapply(seq_along(split), function(g) {
         take <- split[[g]]
         gd <- base[take, , drop = FALSE]
         gw <- .comparisonWeights(gd, wts, take, nrow(base))
         ## Extra grouping or weight columns must not override formula
         ## settings such as the degree in poly(x, degree).
-        R <- .comparisonRows(object, gd[needed], variable, lev, ordered, gw,
-                             columns, at.mean = is.character(newdata))
+        R <- .comparisonRows(object, inputs[take, , drop = FALSE], variable,
+                             focal, gw, columns, at.mean = is.character(newdata))
         group <- if (length(by)) gd[1L, by, drop = FALSE] else NULL
         extra <- .comparisonExtrapolation(gd, ranges)
         list(reference.rows = R$mean, error = R$error, group = group,
@@ -277,7 +283,7 @@ print.vegan_comparisons <- function(x, ...)
     invisible(x)
 }
 
-.comparisonData <- function(object, newdata, by, wts)
+.comparisonData <- function(object, variable, newdata, by, wts)
 {
     dat <- object$terminfo$profile.data
     if (is.null(dat))
@@ -303,10 +309,51 @@ print.vegan_comparisons <- function(x, ...)
         dat[extra] <- source[extra]
     }
     xlev <- object$terminfo$xlev
-    for (nm in intersect(names(xlev), names(dat)))
-        dat[[nm]] <- factor(dat[[nm]], levels = xlev[[nm]],
-                            ordered = isTRUE(object$terminfo$ordered[[nm]]))
+    Terms <- object$terminfo$constraint.terms
+    wrapped <- attr(Terms, "factor.terms")
+    if (!is.null(Terms)) {
+        keys <- names(attr(Terms, "dataClasses"))
+        unused <- keys[rowSums(attr(Terms, "factors")) == 0]
+        xlev <- xlev[!names(xlev) %in% unused]
+        if (is.null(wrapped) &&
+            length(setdiff(intersect(names(xlev), keys), names(dat))))
+            stop("refit the model to retain the levels of factors created in the formula")
+    }
+    for (nm in union(intersect(names(xlev), names(dat)), names(wrapped))) {
+        term <- wrapped[[nm]]
+        if (is.null(term))
+            term <- nm
+        if (is.na(term)) {
+            if (nm == variable || !is.data.frame(newdata))
+                stop(gettextf("cannot match '%s' to a single fitted factor. ", nm),
+                     "Create the factor in 'data' before fitting the model.")
+            next
+        }
+        dat[[nm]] <- factor(dat[[nm]], levels = xlev[[term]],
+                            ordered = isTRUE(object$terminfo$ordered[[term]]))
+    }
     dat
+}
+
+## Restore the class and levels in effect before the formula, subset and
+## missing-value exclusions were applied.
+.comparisonInputs <- function(data, original, supplied)
+{
+    for (v in names(data)) {
+        x <- original[[v]]
+        if (is.factor(x)) {
+            if (!identical(levels(x), levels(data[[v]])) ||
+                !is.null(attr(data[[v]], "contrasts")) ||
+                is.ordered(x) != is.ordered(data[[v]])) {
+                f <- factor(data[[v]], levels = levels(x), ordered = is.ordered(x))
+                if (any(is.na(f) & !is.na(data[[v]])))
+                    stop(gettextf("unknown level of '%s' in 'newdata'", v))
+                data[[v]] <- f
+            }
+        } else if (!supplied && is.factor(data[[v]]))
+            data[[v]] <- x[match(as.character(data[[v]]), as.character(x))]
+    }
+    data
 }
 
 .comparisonNewdata <- function(predictors, dat, variable, by, newdata)
@@ -322,7 +369,7 @@ print.vegan_comparisons <- function(x, ...)
             return(.comparisonMeanData(dat, vars, by))
         vals <- lapply(vars, function(v) {
             x <- dat[[v]]
-            if (is.factor(x)) levels(x)
+            if (is.factor(x)) sort(unique(x))
             else if (is.numeric(x)) .comparisonMean(x)
             else unique(x)
         })
@@ -495,7 +542,7 @@ print.vegan_comparisons <- function(x, ...)
                 env = environment(Terms))
 }
 
-.comparisonRows <- function(object, dat, variable, levels, ordered, w, columns,
+.comparisonRows <- function(object, dat, variable, focal, w, columns,
                             at.mean)
 {
     Terms <- object$terminfo$constraint.terms
@@ -537,12 +584,11 @@ print.vegan_comparisons <- function(x, ...)
     if (any(all.names(pred) %in% .ordiTransforms))
         attr(Terms, "predvars") <- .comparisonPrediction(pred, dat,
                                                         environment(Terms), at.mean)
-    out <- error <- matrix(0, length(levels), length(columns),
-                           dimnames = list(levels, columns))
-    for (i in seq_along(levels)) {
+    out <- error <- matrix(0, length(focal), length(columns),
+                           dimnames = list(as.character(focal), columns))
+    for (i in seq_along(focal)) {
         nd <- dat
-        nd[[variable]] <- factor(levels[i], levels = levels,
-                                 ordered = ordered)
+        nd[[variable]] <- focal[i]
         mf <- model.frame(Terms, nd, na.action = na.fail, xlev = xlev)
         mm <- model.matrix(Terms, mf, contrasts.arg = ctr)
         ## Different terms can produce the same column name, as in g + gB.

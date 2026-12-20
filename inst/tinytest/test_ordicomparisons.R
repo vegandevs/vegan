@@ -466,6 +466,90 @@ term.cmp <- ordicomparisons(imod.term, "trt",
                           permutations = iper)
 expect_equal(term.cmp$F, iby$F[iby$season == "spring"])
 
+### A balanced grid must use the original factor codes, not the numbers
+### in the labels. The fitted order also determines the order of groups.
+codes.dat <- idat
+codes.dat$h <- ordered(as.integer(idat$trt), labels = c("20", "30", "10"))
+codes.fit <- rda(Y ~ season * as.numeric(h), data = codes.dat)
+codes.grid <- data.frame(h = unique(codes.dat$h))
+for (group in list(NULL, "h")) {
+    bal <- ordicontrasts(codes.fit, "season", newdata = "balanced", by = group)
+    explicit <- ordicontrasts(codes.fit, "season", newdata = codes.grid, by = group)
+    expect_identical(attr(bal, "reference.data")$h, codes.grid$h)
+    expect_identical(bal$h, explicit$h)
+    expect_equal(attr(bal, "profile.matrix"), attr(explicit, "profile.matrix"))
+    a <- ordicomparisons(bal, permutations = iper)
+    b <- ordicomparisons(explicit, permutations = iper)
+    expect_equal(a$F, b$F)
+    expect_identical(a[["Pr(>F)"]], b[["Pr(>F)"]])
+}
+
+### Removing the first level leaves codes 2 and 3 in the interaction.
+### The conditioning factor itself has only two levels after subsetting.
+codes.sub <- rda(Y ~ season * I(as.numeric(h) * rep) + Condition(h),
+                 data = codes.dat, subset = h != "20")
+for (grid in list(NULL, "balanced", "mean", data.frame(h = c("10", "30"), rep = 2.5))) {
+    sc.sub <- ordicontrasts(codes.sub, "season", by = "h", newdata = grid)
+    expect_identical(sort(unique(as.character(sc.sub$h))), c("10", "30"))
+    expect_equal(unname(attr(sc.sub, "profile.matrix")[, "I(as.numeric(h) * rep)"]),
+                 ifelse(sc.sub$h == "30", 2, 3) * 2.5)
+}
+
+### Relevelling inside the formula gives the same comparisons as doing
+### so in the data. A second term can still depend on the original codes.
+ref.dat <- transform(idat, trt = relevel(trt, "B"))
+ref.fit <- rda(Y ~ trt * season, data = ref.dat)
+ref.call <- rda(Y ~ relevel(trt, "B") * season, data = idat)
+ref.sc <- ordicontrasts(ref.call, "trt")
+expect_identical(as.character(ref.sc$trt), c("B", "A", "C"))
+for (recipe in c("reference", "sequential")) {
+    a <- ordicomparisons(ref.sc, comparison = recipe, permutations = iper)
+    b <- ordicomparisons(ref.fit, "trt", comparison = recipe, permutations = iper)
+    expect_identical(a$Comparison, b$Comparison)
+    expect_equal(a$F, b$F)
+    expect_identical(a[["Pr(>F)"]], b[["Pr(>F)"]])
+}
+ref.codes <- rda(Y ~ stats::relevel(trt, 2) + as.numeric(trt):rep, data = idat)
+ref.at <- ordicontrasts(ref.codes, "trt", newdata = data.frame(rep = 1))
+expect_equal(unname(attr(ref.at, "profile.matrix")[, "as.numeric(trt):rep"]),
+             c(2, 1, 3))
+
+### The fitted order also resolves ties for the mode. Re-evaluating
+### relevel(factor(season), ...) on autumn alone would lose spring.
+ref.season <- rda(Y ~ trt * relevel(factor(season), "spring"), data = idat)
+season.mode <- ordicontrasts(ref.season, "trt", newdata = "mean")
+expect_identical(as.character(attr(season.mode, "reference.data")$season), "spring")
+season.bal <- ordicontrasts(ref.season, "trt", newdata = "balanced", by = "season")
+expect_identical(as.character(season.bal$season), rep(c("spring", "autumn"), each = 3))
+
+### Only levels retained after subsetting and NA removal can be compared.
+ref.sub <- rda(Y ~ factor(trt) * season, data = idat, subset = trt != "C")
+expect_identical(levels(ordicontrasts(ref.sub, "trt")$trt), c("A", "B"))
+ref.na <- idat
+ref.na$rep[ref.na$trt == "B"] <- NA
+ref.ord <- rda(Y ~ ordered(trt, levels = c("C", "B", "A")) * rep,
+               data = ref.na, na.action = na.omit)
+ord.sc <- ordicontrasts(ref.ord, "trt")
+expect_true(is.ordered(ord.sc$trt))
+expect_identical(levels(ord.sc$trt), c("C", "A"))
+
+### Terms removed from the formula do not determine the reference level.
+drop.call <- rda(Y ~ trt + season - relevel(trt, "B") - factor(rep), data = idat)
+drop.bare <- rda(Y ~ relevel(trt, "B") + season - trt, data = idat)
+expect_identical(levels(ordicontrasts(drop.call, "trt")$trt), c("A", "B", "C"))
+expect_identical(levels(ordicontrasts(drop.bare, "trt")$trt), c("B", "A", "C"))
+
+### The same set of labels can refer to different observations.
+swapped <- rda(Y ~ factor(trt, labels = c("C", "A", "B")) * season, data = idat)
+expect_error(ordicontrasts(swapped, "trt"), pattern = "cannot match 'trt'")
+merged <- rda(Y ~ factor(trt, labels = c("A", "A", "C")) * season, data = idat)
+expect_error(ordicontrasts(merged, "trt"), pattern = "cannot match 'trt'")
+conflict <- rda(Y ~ trt + relevel(trt, "B"):rep + factor(trt):I(rep^2), data = idat)
+expect_error(ordicontrasts(conflict, "trt"), pattern = "cannot match 'trt'")
+old.ref <- ref.call
+attr(old.ref$terminfo$constraint.terms, "factor.terms") <- NULL
+expect_error(ordicontrasts(old.ref, "trt"), pattern = "refit the model")
+
 ### A mean-or-mode profile uses the modal non-focal factor level
 midx <- c(seq_len(nrow(idat)), which(idat$season == "spring")[1:3])
 mdat <- idat[midx, , drop = FALSE]

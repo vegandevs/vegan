@@ -28,7 +28,8 @@ ordicomparisons(object, ...)
 \arguments{
 \item{object}{A formula-fitted constrained ordination object, or a profile
 table returned by \code{ordicontrasts}.}
-\item{variable}{The name of one factor whose levels define profiles.}
+\item{variable}{The name of the column whose factor levels you want to
+compare. For example, use \code{"g"} for \code{relevel(g, "B")}.}
 \item{comparison}{A built-in comparison name, character equations, a named
 list, or a numeric comparison vector or matrix.}
 \item{reference}{The reference or control factor level. The first fitted
@@ -80,7 +81,9 @@ Built-in specifications are \code{"pairwise"}, \code{"sequential"}
 \code{"helmert"}, and \code{"poly"}. Reversed variants are unnecessary
 because reversing all signs does not change an inertia-based pseudo-\eqn{F}
 test. For reference and treatment-versus-control comparisons, omission of
-\code{reference} selects the first fitted factor level.
+\code{reference} selects the first fitted factor level. For example,
+if the formula includes \code{relevel(g, "B")} and B occurs in the
+fitted data, the default reference is B.
 
 Character equations may use factor-level names in the one-call interface,
 for example \code{"HF - BF = 0"} or

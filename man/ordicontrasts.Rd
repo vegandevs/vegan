@@ -23,7 +23,8 @@ ordicontrasts(object, ...)
 interface with a \code{data} argument, such as a result from \code{rda},
 \code{cca}, or \code{dbrda}. Supply the predictors in \code{data} when
 fitting the model, including the inputs to transformations.}
-\item{variable}{The name of one focal factor in the fitted model.}
+\item{variable}{The name of the column whose factor levels you want to
+compare. For example, use \code{"g"} for \code{relevel(g, "B")}.}
 \item{newdata}{The reference population used to construct profiles.
 The default uses the fitted analysis data. Character value \code{"balanced"}
 constructs a balanced reference grid, \code{"mean"} constructs a mean-or-mode
@@ -54,7 +55,17 @@ pseudo-\eqn{F} statistic.
 The model stores the predictor values for the observations used in the fit,
 after applying \code{subset} and removing rows with missing values.
 Changing the original data frame later does not change those values.
-Refit older models that did not save the predictors.
+Refit older models if they lack the predictor values or the information
+needed to match a factor in the formula to its original column.
+
+Profiles follow the order of the factor levels in the fitted model.
+For example, with \code{relevel(g, "B")} in the formula, the first
+profile is for B if that level occurs in the fitted data. With
+\code{factor(g)}, only levels that remain after subsetting and removing
+incomplete rows appear in the profiles. If you rename or combine levels,
+create the new factor in the data frame before fitting the model and
+use that column in the formula. This avoids ambiguity about which groups
+to compare.
 
 With \code{newdata = NULL}, every fitted analysis row is copied once for each
 focal-factor level. Model-matrix rows are then averaged over the observed
@@ -64,8 +75,11 @@ used, averaging is performed separately within each displayed group. A
 variable shown in a \code{by} column therefore does not also appear under
 \sQuote{Averaged over}.
 
-With \code{newdata = "balanced"}, non-focal factors form an equally weighted
-grid and numeric variables are fixed at their means. With
+With \code{newdata = "balanced"}, the grid includes all combinations
+of the observed levels of the other factors. Each combination receives
+equal weight by default. Numeric variables are fixed at their means.
+Terms such as \code{as.numeric(h)} use the original factor codes.
+With
 \code{newdata = "mean"}, numeric variables are fixed at their arithmetic
 means and other variables at their modes. This gives one representative
 profile, or one profile within each \code{by} group. Tied factor modes are

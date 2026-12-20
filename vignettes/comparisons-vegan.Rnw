@@ -162,9 +162,9 @@ therefore be regarded as separate tests.
 
 The \code{comparison} argument to \code{ordicomparisons()} selects a
 ready-made set of comparisons. Table \ref{tab:recipes} summarises the
-available choices. The order of factor
-levels is important for consecutive, reference, Helmert, and polynomial
-comparisons; inspect it with \code{levels()} before using those choices.
+available choices. The order of the fitted factor levels matters for
+consecutive, reference, Helmert, and polynomial comparisons. We can
+check that order with \code{levels(sc\$Management)}.
 
 \begin{table}[ht]
 \centering
@@ -199,10 +199,11 @@ ordicomparisons(mod, "Management", comparison = "reference",
 
 If the wording of the study identifies a control, \code{"trt.vs.ctrl"}
 expresses the same family of questions. By default, the first fitted
-factor level is the control. Use \code{relevel()} before fitting to change
-the factor's reference level, or supply \code{reference} to override it
-for this call. BF is already the first level of \code{Management}, so no
-override is needed here.
+factor level is the control. Here BF is the first level of
+\code{Management}. If we had used \code{relevel(Management, "HF")} in
+the formula, HF would be the control. In either case we would pass
+\code{"Management"} to \code{ordicomparisons()}. Use \code{reference}
+to choose a different control for a single call.
 
 <<control>>=
 ordicomparisons(mod, "Management", comparison = "trt.vs.ctrl",
@@ -482,8 +483,9 @@ With \code{NULL}, we average over the observations used to fit the model.
 The model saves their predictor values, so editing the original data
 frame later does not change this average. Refit older models that did
 not save these values. The \code{"balanced"} option gives equal weight
-to every combination of the other factor levels and holds numeric
-predictors at their means.
+to every combination of the other factor levels present in the fitted
+data and holds numeric predictors at their means. Some combinations
+may therefore occur in the grid even if we never observed them together.
 
 If you supply a data frame in \code{newdata}, include all the predictors
 in the constraints except the factor being compared. For example, to
