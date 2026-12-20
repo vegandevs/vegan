@@ -555,6 +555,22 @@ iby.names <- ordicomparisons(imod.names, "Profile", by = "Df", permutations = ip
 expect_equal(iby.names$F, iby$F)
 expect_identical(iby.names$Df.1, iby$season)
 
+## Keep grouping values separate from the optional adjusted p-values.
+idat.adj <- idat
+idat.adj[["Pr(>F).adj"]] <- idat$season
+for (adj in c("none", "holm")) {
+    cmp.adj <- ordicomparisons(imod, "trt", newdata = idat.adj, by = "Pr(>F).adj",
+                               adjust = adj, permutations = iper)
+    tab.adj <- anova(imod, "trt", "pairwise", NULL, idat.adj, "Pr(>F).adj",
+                     by = "contrast", adjust = adj, permutations = iper)
+    expect_identical(cmp.adj[["Pr(>F).adj.1"]], iby$season)
+    expect_identical(rownames(tab.adj),
+                     paste0(iby$Comparison, " (Pr(>F).adj = ", iby$season, ")"))
+    expected <- if (adj == "holm") p.adjust(iby[["Pr(>F)"]], "holm") else NULL
+    expect_identical(cmp.adj[["Pr(>F).adj"]], expected)
+    expect_identical(tab.adj[["Pr(>F).adj"]], expected)
+}
+
 ibal <- ordicomparisons(imod, "trt", newdata = "balanced", permutations = iper)
 iwgt <- ordicomparisons(imod, "trt", by = "season", wts = seq_len(nrow(idat)),
                     permutations = iper)

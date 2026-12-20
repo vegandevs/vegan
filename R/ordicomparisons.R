@@ -259,7 +259,9 @@ ordicomparisons.vegan_contrasts <-
                           check.names = FALSE)
         tab[["Pr(>F)"]] <- z$p
         if (!is.null(group <- spec$group)) {
-            names(group) <- make.unique(c(names(tab), names(group)))[-seq_along(tab)]
+            reserved <- c(names(tab), "Pr(>F).adj")
+            labels <- make.unique(c(reserved, names(group)))
+            names(group) <- labels[-seq_along(reserved)]
             tab <- cbind(group, tab, row.names = NULL)
         }
         list(tab = tab, loss = z$loss)
@@ -1115,7 +1117,7 @@ print.vegan_comparisons <- function(x, ...)
 .comparisonsAnova <- function(x, object)
 {
     columns <- c("Df", "Inertia", "F", "Pr(>F)")
-    if ("Pr(>F).adj" %in% names(x))
+    if (attr(x, "adjust") != "none")
         columns <- c(columns, "Pr(>F).adj")
     keep <- x[, columns, drop = FALSE]
     varname <- if (inherits(object, c("capscale", "dbrda")) &&

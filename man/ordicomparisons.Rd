@@ -200,6 +200,12 @@ A data frame of class \code{"vegan_comparisons"} containing the comparison,
 degrees of freedom, inertia, proportion of total inertia (\code{R2}), pseudo-\eqn{F},
 number of permutations (\code{N.Perm}) and permutation p-value.
 Grouping variables and adjusted p-values are included when requested.
+If a grouping variable has the same name as a result column,
+\code{ordicomparisons} adds a numeric suffix such as \code{.1} to the
+grouping column name. It reserves \code{Pr(>F).adj} for adjusted
+p-values even when \code{adjust = "none"}. Use
+\code{x[["Pr(>F).adj"]]} to extract this column by its exact name.
+
 If no permutations were performed, \code{N.Perm} is zero and the
 p-values are \code{NA}. An unavailable p-value stays \code{NA} after adjustment.
 The adjustment counts all requested comparisons.
