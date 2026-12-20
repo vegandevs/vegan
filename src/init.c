@@ -26,6 +26,7 @@ extern SEXP do_getF(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP,
 extern SEXP do_goffactor(SEXP, SEXP, SEXP, SEXP);
 extern SEXP do_backtrack(SEXP, SEXP, SEXP);
 extern SEXP do_minterms(SEXP);
+extern SEXP do_profileMeans(SEXP, SEXP);
 extern SEXP do_rcfill(SEXP, SEXP, SEXP);
 extern SEXP do_rrarefy(SEXP, SEXP);
 extern SEXP do_qswap(SEXP, SEXP, SEXP, SEXP);
@@ -59,6 +60,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"do_greedyqswap",(DL_FUNC) &do_greedyqswap, 4},
     {"do_backtrack", (DL_FUNC) &do_backtrack, 3},
     {"do_minterms",  (DL_FUNC) &do_minterms,  1},
+    {"do_profileMeans", (DL_FUNC) &do_profileMeans, 2},
     {"do_qswap",     (DL_FUNC) &do_qswap,     4},
     {"do_rcfill",    (DL_FUNC) &do_rcfill,    3},
     {"do_rrarefy",   (DL_FUNC) &do_rrarefy,   2},

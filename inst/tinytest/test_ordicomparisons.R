@@ -886,6 +886,87 @@ expect_equal(attr(heavy.sc, "profile.matrix"), attr(weight.sc, "profile.matrix")
 expect_error(ordicontrasts(units.mod, "g", wts = c(Inf, rep(1, 23))),
              pattern = "finite")
 
+### In a model with slopes only, both groups have the same fitted
+### response at x = 0. Averaging over a centred x gives the same test.
+set.seed(498)
+centre.dat <- data.frame(g = factor(rep(c("A", "B"), 15)),
+                         x = sample(-15:14) + 0.5, site = rep(1:2, each = 15))
+centre.y <- with(centre.dat, x * (g == "B") + rnorm(30))
+centre.fit <- rda(centre.y ~ g:x, data = centre.dat)
+centre.per <- shuffleSet(nrow(centre.dat), 19)
+for (grid in list(NULL, "mean", "balanced", data.frame(x = 0),
+                  data.frame(x = c(1e6, rep(1, 1000), -1001000)))) {
+    expect_error(ordicomparisons(centre.fit, "g", newdata = grid,
+                 permutations = centre.per), pattern = "rank zero")
+}
+centred <- transform(centre.dat, x = as.numeric(scale(rnorm(30), scale = FALSE)))
+centred.fit <- rda(centre.y ~ g:x, data = centred)
+for (grid in list(NULL, "mean", "balanced"))
+    expect_error(ordicomparisons(centred.fit, "g", newdata = grid,
+                 permutations = centre.per), pattern = "rank zero")
+set.seed(80)
+scale.dat <- transform(centre.dat, x = rnorm(30))
+scale.fit <- rda(centre.y ~ g:scale(x), data = scale.dat)
+for (grid in list(NULL, "mean", "balanced"))
+    expect_error(ordicomparisons(scale.fit, "g", newdata = grid,
+                 permutations = centre.per), pattern = "rank zero")
+
+### An additive model has the same B - A difference in both groups.
+### Different group sizes must not introduce an interaction.
+set.seed(20)
+add.dat <- data.frame(g = factor(rep(c("A", "B"), length.out = 601)),
+                      h = factor(rep(1:2, c(300, 301))))
+add.y <- 3 * as.numeric(add.dat$g) + rnorm(nrow(add.dat))
+add.fit <- rda(add.y ~ g + h, data = add.dat)
+add.per <- shuffleSet(nrow(add.dat), 19)
+add.sc <- ordicontrasts(add.fit, "g", by = "h")
+expect_identical(unname(attr(add.sc, "profile.matrix")),
+                 cbind(c(0, 1, 0, 1), c(0, 0, 1, 1)))
+add.did <- "(b4 - b3) - (b2 - b1)"
+expect_error(ordicomparisons(add.sc, add.did, permutations = add.per),
+             pattern = "rank zero")
+add.single <- ordicomparisons(add.sc, "b3 - b1", permutations = add.per)
+add.joint <- ordicomparisons(add.sc, c("b3 - b1", add.did), joint = TRUE,
+                             permutations = add.per)
+expect_equal(add.joint$Df, 1L)
+expect_equal(add.joint$F, add.single$F)
+expect_equal(add.joint[["Pr(>F)"]], add.single[["Pr(>F)"]])
+
+### Both weighted means equal z. The rounding error comes from averaging
+### -5 and 1 with weights 1 and 5, well before subtracting the profiles.
+z <- 2^-20
+grid <- data.frame(site = c(1, 1, 1, 2), x = c(-5, 1, 7*z, z),
+                   w = c(1, 5, 1, 1))
+weighted.sc <- ordicontrasts(centre.fit, "g", by = "site",
+                             newdata = grid, wts = "w")
+old.sc <- weighted.sc
+attr(old.sc, "reference") <- lapply(attr(old.sc, "reference"), function(x) {
+    x$error <- NULL
+    x
+})
+expect_error(ordicomparisons(old.sc, "b3 - b1", permutations = centre.per),
+             pattern = "recreate the profiles")
+expect_error(ordicomparisons(weighted.sc, "b3 - b1", permutations = centre.per),
+             pattern = "rank zero")
+weighted.joint <- ordicomparisons(weighted.sc, c("b3 - b1", "b2 - b1"),
+                                  joint = TRUE, permutations = centre.per)
+expect_equal(weighted.joint$Df, 1L)
+expect_equal(weighted.joint$F, ordicomparisons(centre.fit, "g",
+             newdata = data.frame(x = 1), permutations = centre.per)$F)
+
+### A genuine difference in x tests the slope for A at any scale.
+slope <- function(grid)
+    ordicomparisons(centre.fit, "g", "b3 - b1", by = "site",
+                    newdata = grid, wts = "w", permutations = centre.per)
+grid$x[4] <- z + 2^-38
+slope.ref <- slope(data.frame(site = 1:2, x = 0:1, w = 1))
+expect_equal(slope(grid)$F, slope.ref$F)
+for (x in list(c(0, 1e-30), c(1, 1 + .Machine$double.eps), c(1e15, 1e15 + 1))) {
+    fixed <- data.frame(site = rep(1:2, each = 3), x = rep(x, each = 3),
+                        w = c(1, 2, 1))
+    expect_equal(slope(fixed)$F, slope.ref$F)
+}
+
 ### Shared covariate offsets cancel before applying comparison weights
 set.seed(19)
 offset.dat <- transform(units.dat, x = sample(-12:11))

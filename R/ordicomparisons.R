@@ -61,12 +61,13 @@ ordicontrasts.cca <- function(object, variable, newdata = NULL, by = NULL,
         take <- split[[g]]
         gd <- base[take, , drop = FALSE]
         gw <- .comparisonWeights(gd, wts, take, nrow(base))
-        R <- .comparisonRows(object, gd, variable, lev, ordered, gw, columns)
+        R <- .comparisonRows(object, gd, variable, lev, ordered, gw, columns,
+                             at.mean = is.character(newdata))
         group <- if (length(by)) gd[1L, by, drop = FALSE] else NULL
         extra <- .comparisonExtrapolation(gd, ranges)
-        list(reference.rows = R, group = group, weights = gw,
-             n.reference = nrow(gd), extrapolated = any(extra),
-             extrapolation = extra)
+        list(reference.rows = R$mean, error = R$error, group = group,
+             weights = gw, n.reference = nrow(gd),
+             extrapolated = any(extra), extrapolation = extra)
     })
 
     labels <- make.unique(c("Profile", "N.reference", "Extrapolated",
@@ -159,11 +160,16 @@ ordicomparisons.vegan_contrasts <-
 
     fit <- attr(object, "model")
     R <- attr(object, "profile.matrix")
+    refs <- attr(object, "reference")
+    error <- do.call(rbind, lapply(refs, `[[`, "error"))
     ids <- object$Profile
     lev <- attr(object, "levels")
     by <- attr(object, "by")
     groups <- attr(object, "group.index")
-    if (is.null(R) || nrow(R) != nrow(object) ||
+    if (is.null(error))
+        stop("recreate the profiles with 'ordicontrasts()' to account for ",
+             "rounding in the profile means")
+    if (is.null(R) || !identical(dim(R), dim(error)) || nrow(R) != nrow(object) ||
         !identical(rownames(R), ids) || length(groups) != nrow(object))
         stop("profile rows no longer match their retained model matrix; ",
              "reconstruct them with 'ordicontrasts()'")
@@ -186,24 +192,24 @@ ordicomparisons.vegan_contrasts <-
     weights <- .comparisonContrastSets(comparison, ids, lev, reference)
     contrasts <- lapply(split(weights, names(weights)), function(z)
         do.call(rbind, unname(z)))
-    make.specs <- function(A, R, group) {
-        L <- .comparisonMatrix(A, R)
+    make.specs <- function(A, take, group) {
+        L <- .comparisonMatrix(A, R[take, , drop = FALSE],
+                               error[take, , drop = FALSE])
         lapply(seq_len(nrow(A)), function(i)
             list(label = rownames(A)[i], L = L[i, , drop = FALSE],
                  group = group))
     }
     specs <- list()
     if (!is.null(contrasts$level)) {
-        refs <- attr(object, "reference")
         specs <- unlist(lapply(unique(groups), function(g)
-            make.specs(contrasts$level, R[groups == g, , drop = FALSE],
-                       refs[[g]]$group)), recursive = FALSE)
+            make.specs(contrasts$level, groups == g, refs[[g]]$group)),
+            recursive = FALSE)
     }
     if (!is.null(contrasts$profile)) {
         ## Explicit profile comparisons have no single group in a mixed table.
         group <- if (length(by) && length(specs))
             specs[[1L]]$group[NA_integer_, , drop = FALSE] else NULL
-        specs <- c(specs, make.specs(contrasts$profile, R, group))
+        specs <- c(specs, make.specs(contrasts$profile, TRUE, group))
     }
     if (joint && length(specs) > 1L) {
         L <- do.call(rbind, lapply(specs, `[[`, "L"))
@@ -303,7 +309,7 @@ print.vegan_comparisons <- function(x, ...)
         vals <- lapply(vars, function(v) {
             x <- dat[[v]]
             if (is.factor(x)) levels(x)
-            else if (is.numeric(x)) mean(x)
+            else if (is.numeric(x)) .comparisonMean(x)
             else unique(x)
         })
         names(vals) <- vars
@@ -317,13 +323,23 @@ print.vegan_comparisons <- function(x, ...)
     newdata
 }
 
+## A centred predictor can have a small rounding residual. Once the mean
+## is used as a fixed setting, the scale of the original data is lost.
+.comparisonMean <- function(x)
+{
+    m <- mean(x)
+    if (is.finite(m) && abs(m) <= 8 * .Machine$double.eps * mean(abs(x)))
+        return(0)
+    m
+}
+
 .comparisonTypicalValue <- function(x)
 {
     ok <- !is.na(x)
     if (!any(ok))
         stop("cannot construct a mean-or-mode profile from all-missing values")
     if (is.numeric(x))
-        return(mean(x[ok]))
+        return(.comparisonMean(x[ok]))
     if (is.factor(x)) {
         count <- tabulate(as.integer(x[ok]), nbins = nlevels(x))
         return(factor(levels(x)[which.max(count)], levels = levels(x),
@@ -465,7 +481,8 @@ print.vegan_comparisons <- function(x, ...)
                 env = environment(Terms))
 }
 
-.comparisonRows <- function(object, dat, variable, levels, ordered, w, columns)
+.comparisonRows <- function(object, dat, variable, levels, ordered, w, columns,
+                            at.mean)
 {
     Terms <- object$terminfo$constraint.terms
     if (is.null(Terms)) {
@@ -483,23 +500,39 @@ print.vegan_comparisons <- function(x, ...)
     xlev <- xlev[names(xlev) %in% variables]
     if (length(xlev) && is.null(ctr))
         stop("refit the model to retain its factor contrast coding for comparisons")
-    rows <- lapply(levels, function(lev) {
+    out <- error <- matrix(0, length(levels), length(columns),
+                           dimnames = list(levels, columns))
+    for (i in seq_along(levels)) {
         nd <- dat
-        nd[[variable]] <- factor(lev, levels = levels,
+        nd[[variable]] <- factor(levels[i], levels = levels,
                                  ordered = ordered)
         mf <- model.frame(Terms, nd, na.action = na.fail, xlev = xlev)
+        ## scale() uses colMeans(), which can differ from mean() by
+        ## round-off. Only correct automatically generated settings.
+        if (at.mean) {
+            for (j in seq_along(mf)) {
+                centre <- attr(mf[[j]], "scaled:center")
+                if (length(centre) != 1L)
+                    next
+                divisor <- attr(mf[[j]], "scaled:scale")
+                if (!is.null(divisor))
+                    centre <- centre / divisor
+                if (all(abs(mf[[j]]) <= 8 * .Machine$double.eps * abs(centre)))
+                    mf[[j]][] <- 0
+            }
+        }
         mm <- model.matrix(Terms, mf, contrasts.arg = ctr)
         mm <- mm[, colnames(mm) != "(Intercept)", drop = FALSE]
         miss <- setdiff(columns, colnames(mm))
         if (length(miss))
             stop("could not reconstruct fitted model-matrix columns: ",
                  paste(miss, collapse = ", "))
-        drop(crossprod(w, mm[, columns, drop = FALSE]))
-    })
-    out <- do.call(rbind, rows)
-    rownames(out) <- levels
-    colnames(out) <- columns
-    out
+        avg <- .Call(do_profileMeans, mm[, columns, drop = FALSE], w,
+                     PACKAGE = "vegan")
+        out[i, ] <- avg[1L, ]
+        error[i, ] <- avg[2L, ]
+    }
+    list(mean = out, error = error)
 }
 
 ## Explicit profile identifiers can cross groups. Factor-level recipes and
@@ -616,7 +649,7 @@ print.vegan_comparisons <- function(x, ...)
     A
 }
 
-.comparisonMatrix <- function(A, R)
+.comparisonMatrix <- function(A, R, error)
 {
     if (!length(A) || any(!is.finite(A)))
         stop("comparison weights must be finite and non-empty")
@@ -639,8 +672,10 @@ print.vegan_comparisons <- function(x, ...)
         x <- drop(crossprod(a, diffs))
         if (any(!is.finite(x)))
             stop("comparison produced non-finite model-matrix differences")
-        ## Ignore cancellation at the rounding precision of the product.
+        ## Allow for rounding in the profile means as well as in this
+        ## product, before normalising any nonzero contrast directions.
         bound <- drop(crossprod(8 * .Machine$double.eps * abs(a), abs(diffs)))
+        bound <- bound + drop(crossprod(abs(a), error[take, , drop = FALSE]))
         x[abs(x) <= bound] <- 0
         L[i, ] <- x
     }

@@ -13,9 +13,11 @@
   interactions, fitted polynomial and scaling transformations, built-in
   pairwise and reference comparisons, custom linear
   equations, joint comparisons and multiple-testing adjustments for `rda`,
-  `cca` and `dbrda` models. It warns if a contrast becomes confounded
-  with other model effects after permutation. If no contrast is
-  estimable in any permutation, the p-value is `NA`.
+  `cca` and `dbrda` models. It accounts for rounding in profile means
+  when determining the degrees of freedom for a comparison. It warns
+  if a contrast becomes confounded with other model effects after
+  permutation. If no contrast is estimable in any permutation, the
+  p-value is `NA`.
   See `vignette("comparisons-vegan")` for a practical guide and
   technical description.
 

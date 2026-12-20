@@ -119,6 +119,15 @@ additional inertia the comparison explains. It does not test individual
 model coefficients. Equivalent factor codings give the same observed
 and permuted statistics. Distance-based tests retain signed inertia.
 
+If the model forces a difference to be zero for every possible set of
+coefficients, there is no hypothesis to test. For example, in the
+additive model \code{y ~ treatment + site}, the treatment difference
+is the same at every site. Comparing two such differences gives the
+error \sQuote{comparison has rank zero}. In a joint test this comparison
+adds no degrees of freedom. The function allows for rounding errors in
+the profile means when identifying these cases. An estimated difference
+of zero is a valid result if the model allows the groups to differ.
+
 The permutation design must allow the observations to be exchanged under
 the comparison null hypothesis. Restrictions on permutations should reflect
 the sampling or experimental design. Using residuals after accounting for
@@ -138,8 +147,7 @@ be estimated separately from the other effects in the model. For a
 joint test, this can affect some or all of the independent contrasts.
 If no contrast is estimable in any permutation, the function reports
 the observed statistic and returns \code{NA} for the p-value. Otherwise
-it uses all permutations to calculate the p-value. An observed
-difference of zero does not trigger the warning. The test still
+it uses all permutations to calculate the p-value. The test still
 requires nonzero residual inertia.
 
 See \code{vignette("comparisons-vegan")} for a user-oriented guide and a

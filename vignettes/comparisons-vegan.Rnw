@@ -779,21 +779,22 @@ values $v_i$. Its averaged row is
   r_\ell^\mathsf{T}=\sum_i w_i x(\ell,v_i)^\mathsf{T},
   \qquad \sum_i w_i=1.
 \]
-Weights are normalised within each \code{by} group. Model-matrix rows
-are constructed before averaging, so this need not equal evaluating
-the model at the means of the original variables. Fitted settings for
-supported transformations, such as \code{poly()} and \code{scale()},
-are reused rather than recalculated from the reference data.
+Weights sum to one within each \code{by} group. We apply fitted
+transformations such as \code{poly()} and \code{scale()} before averaging.
+The result can differ from evaluating the model at the predictor means.
 
 Put these rows into $R$. A matrix $A$ specifies comparisons between
 them, giving
 \[
   L=AR, \qquad H_0:LB=0.
 \]
-For example, \code{"b2 - b1 = 0"} supplies weights $(-1,1,0,\ldots)$
-to a row of $A$. Each row sums to zero, so the intercept and common
-centring constants cancel. Reference rows define the hypothesis; the
-test still uses the original fitted observations and response.
+For example, \code{"b2 - b1 = 0"} gives the row $(-1,1,0,\ldots)$
+of $A$. The test uses the original observations and response.
+
+In \code{y ~ group:x}, the groups share an intercept. If \code{x}
+averages to zero, the fitted group means coincide whatever the slopes.
+The comparison has rank zero. We account for rounding in both $R$ and
+$L$ so that numerical noise cannot turn this comparison into a slope test.
 
 For a change of coding represented by an invertible matrix $T$,
 $X^\ast=XT$, $R^\ast=RT$,
@@ -864,12 +865,10 @@ Null-model errors must be exchangeable under the permutations allowed
 by the design, for example within blocks. Estimating other effects can
 make residual-permutation tests inexact \citep{Winkler2014}.
 
-Separate comparisons reuse one permutation matrix but have their own
-restricted models. With \code{joint = TRUE}, their $L$ rows are combined
-and tested once using their joint rank. Expressions combine these rows
-before testing; they never combine calculated inertias or statistics.
-Only linear comparisons with a zero null are currently supported,
-because these define the restricted linear model used here.
+Separate comparisons share a permutation matrix and each has its own
+restricted model. With \code{joint = TRUE}, we test all rows of $L$
+together using their joint rank. Expressions combine rows of $L$ before
+testing. Only linear comparisons with a zero null are supported.
 
 \begin{thebibliography}{1}
 \bibitem[Winkler et al.(2014)]{Winkler2014}
