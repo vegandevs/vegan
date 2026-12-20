@@ -496,13 +496,19 @@ tgrid <- data.frame(x = c(-1, 0.25, 2),
                                     levels = levels(tdata$season)))
 tweights <- c(1, 2, 1)
 
-for (transformation in c("poly", "scale", "square")) {
-    if (transformation == "poly") {
+for (transformation in c("poly", "simple", "scale", "numeric", "square")) {
+    is.poly <- transformation %in% c("poly", "simple")
+    is.scale <- transformation %in% c("scale", "numeric")
+    if (is.poly) {
         tbasis <- poly(tdata$x, 2)
-        tformula <- tY ~ trt * poly(x, 2) + season
-    } else if (transformation == "scale") {
+        tformula <- if (transformation == "simple")
+            tY ~ trt * poly(x, 2, simple = TRUE) + season
+        else tY ~ trt * poly(x, 2) + season
+    } else if (is.scale) {
         tbasis <- scale(tdata$x)
-        tformula <- tY ~ trt * scale(x) + season
+        tformula <- if (transformation == "numeric")
+            tY ~ trt * as.numeric(scale(x)) + season
+        else tY ~ trt * scale(x) + season
     } else {
         tbasis <- matrix(tdata$x^2, ncol = 1)
         tformula <- tY ~ trt * I(x^2) + season
@@ -534,9 +540,9 @@ for (transformation in c("poly", "scale", "square")) {
             } else {
                 requested <- values <- tgrid
             }
-            new.basis <- if (transformation == "poly")
+            new.basis <- if (is.poly)
                 predict(tbasis, values$x)
-            else if (transformation == "scale")
+            else if (is.scale)
                 (matrix(values$x, ncol = 1) - attr(tbasis, "scaled:center")) /
                     attr(tbasis, "scaled:scale")
             else matrix(values$x^2, ncol = 1)
@@ -572,8 +578,8 @@ for (transformation in c("poly", "scale", "square")) {
                            na.action = na.omit)
     use <- keep & !is.na(tmissing$season)
     selected.mean <- mean(tmissing$x[use])
-    new.basis <- if (transformation == "poly") predict(tbasis, selected.mean)
-                 else if (transformation == "scale")
+    new.basis <- if (is.poly) predict(tbasis, selected.mean)
+                 else if (is.scale)
                      matrix((selected.mean - attr(tbasis, "scaled:center")) /
                               attr(tbasis, "scaled:scale"), ncol = 1)
                  else matrix(selected.mean^2, ncol = 1)
@@ -642,11 +648,49 @@ uncentred.cmp <- ordicomparisons(uncentred.fit, "trt", newdata = tgrid,
 expect_equal(counted.cmp$F, uncentred.cmp$F, tolerance = 1e-8)
 expect_equal(counted.cmp[["Pr(>F)"]], uncentred.cmp[["Pr(>F)"]])
 
+### Capture nested settings during fitting, without evaluating the input
+### again. This also applies when the user requests a plain matrix.
+scale.count <- 0L
+squared.fit <- rda(tY ~ trt * I(scale(count.scale.input(x))^2), data = tdata)
+expect_identical(scale.count, 1L)
+simple.fit <- rda(tY ~ trt * I(stats::poly(count.scale.input(x), 2,
+                                           simple = TRUE)[, 1]), data = tdata)
+expect_identical(scale.count, 2L)
+centre.flag <- FALSE
+nested.fit <- rda(tY ~ trt * scale(scale(x), center = centre.flag), data = tdata)
+polym.fit <- rda(tY ~ trt * polym(x, degree = 2), data = tdata)
+for (fit in list(squared.fit, simple.fit, nested.fit, polym.fit)) {
+    ## At one observed x, each interaction equals its fitted value for
+    ## that treatment. Use the original model matrix as an independent check.
+    mm <- model.matrix(delete.response(terms(fit)), tdata)[, -1, drop = FALSE]
+    take <- c(1L, 21L, 41L)
+    for (j in seq_along(take)) {
+        sc1 <- ordicontrasts(fit, "trt", newdata = tdata[take[j], "x", drop = FALSE])
+        expect_equal(unname(attr(sc1, "profile.matrix")[j, ]), unname(mm[take[j], ]))
+    }
+}
+
+### A single value for a second predictor must not be used as the degree.
+multi.dat <- transform(tdata, z = sin(x))
+multi.fit <- rda(tY ~ trt * poly(x, z, degree = 2), data = multi.dat)
+multi.mm <- model.matrix(~ trt * poly(x, z, degree = 2), multi.dat)
+multi.sc <- ordicontrasts(multi.fit, "trt", newdata = multi.dat[1, c("x", "z")])
+expect_equal(unname(attr(multi.sc, "profile.matrix")[1, ]), unname(multi.mm[1, -1]))
+
 ### Capturing fitted transformations must respect unevaluated arguments
 ignored <- function(expr) tdata$x
 nse.fit <- rda(tY ~ trt * ignored(scale(not.in.data)) + season, data = tdata)
 plain.fit <- rda(tY ~ trt * x + season, data = tdata)
 expect_equal(eigenvals(nse.fit), eigenvals(plain.fit))
+
+### Unknown wrappers can hide a transformation or ignore an argument.
+strip <- function(x) as.numeric(x)
+hidden.fit <- rda(tY ~ trt * strip(scale(x)), data = tdata)
+expect_error(ordicontrasts(hidden.fit, "trt", newdata = tgrid),
+             pattern = "did not save the fitted settings")
+first.arg <- function(x, unused) x
+lazy.fit <- rda(tY ~ trt * first.arg(x, scale(not.in.data)), data = tdata)
+expect_inherits(ordicontrasts(lazy.fit, "trt", newdata = tgrid), "vegan_contrasts")
 
 ### A data column named scale does not hide the transformation function
 named.data <- tdata
@@ -1022,10 +1066,13 @@ for (grid in list(NULL, "mean", "balanced"))
                  permutations = centre.per), pattern = "rank zero")
 set.seed(80)
 scale.dat <- transform(centre.dat, x = rnorm(30))
-scale.fit <- rda(centre.y ~ g:scale(x), data = scale.dat)
-for (grid in list(NULL, "mean", "balanced"))
-    expect_error(ordicomparisons(scale.fit, "g", newdata = grid,
-                 permutations = centre.per), pattern = "rank zero")
+for (scale.fit in list(rda(centre.y ~ g:scale(x), data = scale.dat),
+                       rda(centre.y ~ g:as.numeric(scale(x)), data = scale.dat),
+                       rda(centre.y ~ g:poly(scale(x), 1), data = scale.dat),
+                       rda(centre.y ~ g:poly(x, 1, simple = TRUE), data = scale.dat)))
+    for (grid in list(NULL, "mean", "balanced"))
+        expect_error(ordicomparisons(scale.fit, "g", newdata = grid,
+                     permutations = centre.per), pattern = "rank zero")
 
 ### An additive model has the same B - A difference in both groups.
 ### Different group sizes must not introduce an interaction.

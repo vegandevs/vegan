@@ -99,18 +99,22 @@ groups. Identifiers that coincide with a fitted level of the focal factor
 receive a leading dot and, if needed, a numeric suffix. Inspect the profile
 table before writing a cross-group expression.
 
-The method reconstructs the complete fitted model matrix, including
-interactions and transformations, with the original factor levels and
-contrast coding. Fitted transformation settings, such as the coefficients
-used by \code{poly()} and the centre and scale used by \code{scale()},
-are retained when the model is fitted and reused for the reference data.
-They are not recalculated from the reference population. Settings are
-retained before subset selection and missing-data removal, matching the
-original fit. Refit older objects that lack this information or the
-original factor contrast coding.
-User-defined transformations that learn settings from the data need to
-supply fitted prediction information, usually through a
-\code{makepredictcall()} method, when used as model terms.
+The method reconstructs the model matrix with the fitted factor levels
+and contrast coding. It uses the centre and scale from \code{scale()}
+and the polynomial coefficients from \code{poly()}, even for
+\code{as.numeric(scale(x))} and \code{poly(x, 2, simple = TRUE)}.
+The model estimates these settings before applying \code{subset} and
+removing incomplete rows. The same settings apply to every reference
+population, including a single row. Refit older models that lack these
+settings or the original factor contrast coding.
+
+The method also handles transformations inside \code{I()}, arithmetic
+expressions and column selections such as \code{I(poly(x, 2)[, 1])}.
+For a term such as \code{f(scale(x))}, \code{ordicontrasts} stops if
+it cannot recover the centre and scale. Use \code{scale(x)} directly
+if that gives the model you intended. If you call \code{scale()} or
+\code{poly()} inside your own function, you need to save the settings
+for prediction, usually with a \code{\link[stats]{makepredictcall}} method.
 
 Attributes retain these averaged design rows, the fitted
 model, reference data, weights, grouping, and extrapolation diagnostics.
@@ -145,9 +149,9 @@ mean.sc <- ordicontrasts(mod, "Management", newdata = "mean")
 mean.sc
 ordicomparisons(mean.sc, comparison = "b2 - b1 = 0", permutations = 99)
 
-## Keep the fitted polynomial basis when comparing at the mean of A1
-pmod <- rda(dune ~ Management + poly(A1, 2), data = dune.env)
-ordicomparisons(pmod, "Management", comparison = "HF - BF = 0",
+## Compare pastures and hayfields at the mean thickness of the A1 horizon
+pmod <- rda(dune ~ Use * poly(A1, 2, simple = TRUE), data = dune.env)
+ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
                newdata = "mean", permutations = 99)
 
 set.seed(42)

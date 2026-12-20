@@ -566,19 +566,21 @@ outside.sc
 These results rely on extending the fitted relationship beyond the
 observed data, so they should be interpreted cautiously.
 
-Transformations retain the settings used in the fitted model. For
-example, a polynomial fitted with \code{poly()} keeps the same basis
-when comparisons are made at the mean of \code{A1}:
+We fit a separate quadratic curve for each land use. The difference in
+plant composition between pastures and hayfields can therefore vary
+with the thickness of the A1 soil horizon. We compare them at the mean
+thickness of 4.85.
 
 <<fitted-transformations>>=
-pmod <- rda(dune ~ Management + poly(A1, 2), data = dune.env)
-ordicomparisons(pmod, "Management", comparison = "HF - BF = 0",
+pmod <- rda(dune ~ Use * poly(A1, 2, simple = TRUE), data = dune.env)
+ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
                newdata = "mean", permutations = perm)
 @
 
-Similarly, \code{scale()} reuses its fitted centre and scale. Fixed
-expressions such as \code{I(A1\textasciicircum{}2)} are evaluated as written. These
-settings are kept even when a subset of the data was used for fitting.
+We can evaluate both curves at a single value of \code{A1} because the
+model saved the coefficients used by \code{poly()}, even with
+\code{simple = TRUE}. Similarly, \code{as.numeric(scale(A1))} uses
+the centre and scale calculated before applying \code{subset}.
 
 \section{Accounting for other variables and restricting permutations}
 

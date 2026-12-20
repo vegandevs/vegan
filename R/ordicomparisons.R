@@ -533,6 +533,10 @@ print.vegan_comparisons <- function(x, ...)
     xlev <- xlev[names(xlev) %in% variables]
     if (length(xlev) && is.null(ctr))
         stop("refit the model to retain its factor contrast coding for comparisons")
+    pred <- attr(Terms, "predvars")
+    if (any(all.names(pred) %in% .ordiTransforms))
+        attr(Terms, "predvars") <- .comparisonPrediction(pred, dat,
+                                                        environment(Terms), at.mean)
     out <- error <- matrix(0, length(levels), length(columns),
                            dimnames = list(levels, columns))
     for (i in seq_along(levels)) {
@@ -540,20 +544,6 @@ print.vegan_comparisons <- function(x, ...)
         nd[[variable]] <- factor(levels[i], levels = levels,
                                  ordered = ordered)
         mf <- model.frame(Terms, nd, na.action = na.fail, xlev = xlev)
-        ## scale() uses colMeans(), which can differ from mean() by
-        ## round-off. Only correct automatically generated settings.
-        if (at.mean) {
-            for (j in seq_along(mf)) {
-                centre <- attr(mf[[j]], "scaled:center")
-                if (length(centre) != 1L)
-                    next
-                divisor <- attr(mf[[j]], "scaled:scale")
-                if (!is.null(divisor))
-                    centre <- centre / divisor
-                if (all(abs(mf[[j]]) <= 8 * .Machine$double.eps * abs(centre)))
-                    mf[[j]][] <- 0
-            }
-        }
         mm <- model.matrix(Terms, mf, contrasts.arg = ctr)
         ## Different terms can produce the same column name, as in g + gB.
         ## Keep the fitted order and omit the intercept by position.
@@ -580,6 +570,61 @@ print.vegan_comparisons <- function(x, ...)
         error[i, ] <- avg[2L, ]
     }
     list(mean = out, error = error)
+}
+
+## A transformation inside an unfamiliar function may have lost its
+## fitted settings. Fail only if the function uses that argument.
+.comparisonPrediction <- function(expr, data, env, at.mean)
+{
+    if (missing(expr))
+        return(quote(expr = ))
+    if (!is.call(expr))
+        return(expr)
+    for (i in seq_along(expr)[-1L])
+        expr[i] <- list(.comparisonPrediction(expr[[i]], data, env, at.mean))
+    name <- ordiTransform(expr, data, env)
+    if (is.null(name) || name == "wrapper")
+        return(expr)
+    centre <- spread <- NULL
+    if (name %in% c("scale", "scale.default")) {
+        spread <- attr(expr, "spread")
+        expr <- match.call(base::scale, expr)
+        centre <- expr$center
+        ready <- (is.numeric(centre) || identical(centre, FALSE)) &&
+            (is.numeric(expr$scale) || identical(expr$scale, FALSE))
+    } else if (name %in% c("poly", "polym")) {
+        ready <- isTRUE(expr$raw) || is.list(expr$coefs)
+        if (name == "poly" && is.list(expr$coefs)) {
+            expr <- match.call(stats::poly, expr)
+            centre <- expr$coefs$alpha[1L]
+            if (length(centre)) {
+                ## The squared norms of 1 and x - mean(x) give the spread.
+                norm2 <- expr$coefs$norm2
+                spread <- sqrt(norm2[3L]) / sqrt(norm2[2L])
+            }
+        }
+    } else
+        ready <- all(c("knots", "Boundary.knots") %in% names(expr))
+    if (!ready) {
+        msg <- gettextf("the model did not save the fitted settings for '%s'. Use the transformation directly in the model formula.",
+                        deparse1(expr))
+        return(substitute(base::stop(MSG, call. = FALSE), list(MSG = msg)))
+    }
+    if (at.mean && is.numeric(centre) && length(centre) == 1L) {
+        tol <- 8 * .Machine$double.eps * max(abs(centre), spread, na.rm = TRUE)
+        expr$x <- as.call(list(.comparisonAtCentre, expr$x, centre, tol))
+    }
+    expr
+}
+
+## mean() can differ slightly from the fitted centre. Correct only
+## automatic settings, before a wrapper such as as.numeric() discards
+## the scaling attributes.
+.comparisonAtCentre <- function(x, centre, tol)
+{
+    if (is.numeric(x) && all(abs(x - centre) <= tol))
+        x[] <- centre
+    x
 }
 
 ## Explicit profile identifiers can cross groups. Factor-level recipes and

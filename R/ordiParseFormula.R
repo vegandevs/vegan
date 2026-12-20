@@ -27,7 +27,7 @@ function (formula, data, xlev = NULL, na.action = na.fail,
         zlev <- xlev[names(xlev) %in% Pterm]
         zmf <- if (inherits(data, "environment"))
             eval(substitute(
-                model.frame(P.formula, na.action = na.pass, xlev = zlev)),
+            model.frame(P.formula, na.action = na.pass, xlev = zlev)),
                  envir = data, enclos = .GlobalEnv)
         else
             model.frame(P.formula, data, na.action = na.pass, xlev = zlev)
@@ -48,11 +48,9 @@ function (formula, data, xlev = NULL, na.action = na.fail,
                 model.frame(formula, na.action = na.pass, xlev = xlev)),
                  envir=data, enclos=.GlobalEnv)
         else
-            model.frame(formula, data, na.action = na.pass, xlev = xlev)
+            ordiConstraintFrame(formula, data, xlev)
     }
-    ## Record prediction calls before subsetting so their transformation
-    ## settings come from the same data as the fitted model matrix.
-    constraint.terms <- if (!is.null(ymf)) ordiPredictTerms(ymf, data) else NULL
+    constraint.terms <- attr(ymf, "terms")
     ## Combine the condition and constraint model frames
     if (!is.null(zmf)) {
         ncond <- NCOL(zmf)
@@ -129,94 +127,178 @@ function (formula, data, xlev = NULL, na.action = na.fail,
          subset = subset, na.action = nas, excluded = excluded)
 }
 
-## model.frame records top-level makepredictcall results in predvars.
-## Extend these to fitted transformations inside standard wrappers.
-ordiPredictTerms <- function(mf, data)
+## model.frame() normally asks makepredictcall() for prediction settings
+## only after evaluating each complete term. In as.numeric(scale(x)), for
+## example, the centre and scale have already been discarded by then.
+## Record them as the inner call returns, before subsetting or NA removal.
+ordiConstraintFrame <- function(formula, data, xlev)
 {
-    Terms <- attr(mf, "terms")
-    vars <- attr(Terms, "predvars")
-    if (!is.null(vars)) {
-        original <- attr(Terms, "variables")
-        for (i in seq_along(mf)) {
-            j <- i + 1L
-            vars[j] <- list(ordiPredictCall(vars[[j]], data, environment(Terms),
-                                            value = mf[[i]],
-                                            original = original[[j]]))
+    Terms <- terms(formula, data = data)
+    pred <- attr(Terms, "variables")
+    if (!any(all.names(pred) %in% .ordiTransforms))
+        return(model.frame(Terms, data, na.action = na.pass, xlev = xlev))
+
+    ## Keep separate calls for fitting and prediction. A path identifies
+    ## an expression in both calls. Only the fitting call contains closures.
+    env <- environment(Terms)
+    recorded <- logical(length(pred))
+    wrap <- function(expr, path) {
+        if (missing(expr))
+            return(quote(expr = ))
+        if (!is.call(expr))
+            return(expr)
+        name <- ordiTransform(expr, data, env)
+        ## A user function may quote its arguments or never evaluate them.
+        if (is.null(name))
+            return(expr)
+        for (i in seq_along(expr)[-1L])
+            expr[i] <- list(wrap(expr[[i]], c(path, i)))
+        if (name == "wrapper")
+            return(expr)
+        if (length(path) == 1L)
+            recorded[path] <<- TRUE
+
+        if (name == "poly") {
+            ## Ask for the coefficients once, then return the plain matrix
+            ## if requested. poly ignores 'simple' for multivariate and
+            ## matrix inputs, so avoid forcing it in those cases.
+            expr[[1L]] <- function(x, ..., degree = 1, coefs = NULL,
+                                   raw = FALSE, simple = FALSE) {
+                value <- stats::poly(x, ..., degree = degree, coefs = coefs,
+                                     raw = raw)
+                multi <- ...length() > 1L ||
+                    (...length() == 1L && length(..1) != 1L)
+                plain <- !multi && !is.matrix(x) && simple
+                pred[[path]] <<- ordiPolyCall(pred[[path]], value, multi, plain)
+                if (plain) {
+                    attr(value, "degree") <- NULL
+                    attr(value, "coefs") <- NULL
+                    attr(value, "class") <- NULL
+                }
+                value
+            }
+            return(expr)
         }
-        attr(Terms, "predvars") <- vars
+        if (name %in% c("scale", "scale.default")) {
+            ## A previously scaled input can retain its attributes even
+            ## when the current call disables centring or scaling. Keep
+            ## the flags as they are evaluated, including named settings.
+            centring <- scaling <- TRUE
+            expr <- match.call(base::scale, expr)
+            if (!is.null(expr$center))
+                expr$center <- as.call(list(function(x) centring <<- x, expr$center))
+            if (!is.null(expr$scale))
+                expr$scale <- as.call(list(function(x) scaling <<- x, expr$scale))
+        }
+        capture <- function(value) {
+            ## Inner calls must have recorded their settings before we
+            ## read the enclosing expression from pred.
+            force(value)
+            call <- pred[[path]]
+            if (name %in% c("scale", "scale.default")) {
+                call <- match.call(base::scale, call)
+                call$center <- if (isFALSE(centring)) FALSE else
+                    attr(value, "scaled:center")
+                call$scale <- if (isFALSE(scaling)) FALSE else
+                    attr(value, "scaled:scale")
+                ## Retain the scale of the observations for rounding at
+                ## the fitted mean, even if the mean itself is near zero.
+                if (isTRUE(centring) && length(call$center) == 1L) {
+                    spread <- if (isTRUE(scaling)) call$scale else
+                        mean(abs(value), na.rm = TRUE)
+                    if (is.numeric(scaling))
+                        spread <- spread * abs(scaling)
+                    attr(call, "spread") <- spread
+                }
+            } else if (name == "polym") {
+                ## With one input polym() returns poly's coefficients,
+                ## but expects a list of coefficient sets for prediction.
+                coefs <- attr(value, "coefs")
+                if (all(c("alpha", "norm2") %in% names(coefs)))
+                    coefs <- list(coefs)
+                if (length(degree <- attr(value, "degree"))) {
+                    call$degree <- max(degree)
+                    call$raw <- is.null(coefs)
+                    call$coefs <- coefs
+                }
+            } else {
+                ## The spline prediction methods expect x first.
+                call <- match.call(function(x, ...) NULL, call)
+                call <- stats::makepredictcall(value, call)
+            }
+            pred[[path]] <<- call
+            value
+        }
+        as.call(list(capture, expr))
     }
-    Terms
+    calls <- pred
+    for (i in seq_along(pred)[-1L])
+        calls[[i]] <- wrap(pred[[i]], i)
+    attr(Terms, "predvars") <- calls
+    mf <- model.frame(Terms, data, na.action = na.pass, xlev = xlev)
+    ## Supplying predvars disables model.frame's own makepredictcall()
+    ## loop. Run it for the remaining terms, including user methods.
+    for (i in seq_along(mf)) {
+        j <- i + 1L
+        if (!recorded[j])
+            pred[[j]] <- stats::makepredictcall(mf[[i]], pred[[j]])
+    }
+    attr(attr(mf, "terms"), "predvars") <- pred
+    mf
 }
 
-ordiPredictCall <- function(expr, data, env, value = NULL, original = expr)
+.ordiTransforms <- c("scale", "scale.default", "poly", "polym", "bs", "ns")
+
+ordiTransform <- function(expr, data, env)
 {
-    if (missing(expr))
-        return(quote(expr = ))
-    if (!is.call(expr))
-        return(expr)
     head <- expr[[1L]]
     name <- if (is.symbol(head)) as.character(head)
-            else if (is.call(head) &&
-                     is.symbol(head[[1L]]) &&
-                     as.character(head[[1L]]) %in% c("::", ":::"))
+            else if (is.call(head) && is.symbol(head[[1L]]) &&
+                     as.character(head[[1L]]) %in% c("::", ":::") &&
+                     as.character(head[[2L]]) %in% c("base", "stats", "splines"))
                 as.character(head[[3L]]) else ""
-    wrappers <- c("I", "[", "(", "+", "-", "*", "/", "^")
-    if (!name %in% c(wrappers, "scale", "scale.default", "poly", "ns", "bs"))
-        return(expr)
-    ## Look up the function as R did while fitting, skipping data columns
-    ## with the same name. Leave arbitrary calls to makepredictcall methods:
-    ## their arguments may be quoted or evaluated in another environment.
+    wrappers <- c("I", "[", "(", "+", "-", "*", "/", "^", "as.numeric",
+                  "as.double", "as.vector", "drop", "identity", "c", "cbind")
+    if (!name %in% c(wrappers, .ordiTransforms))
+        return(NULL)
+    ## Respect masked functions and skip data columns with the same name.
     fun <- if (is.symbol(head))
-        eval(substitute(base::get(NAME, mode = "function"), list(NAME = name)),
+        eval(substitute(base::get0(NAME, mode = "function"), list(NAME = name)),
              envir = data, enclos = env)
     else eval(head, envir = data, enclos = env)
-    is.scale <- identical(fun, base::scale) || identical(fun, base::scale.default)
-    is.poly <- identical(fun, stats::poly)
-    is.spline <- !is.null(fun) && name %in% c("ns", "bs") &&
-                 identical(environmentName(environment(fun)), "splines")
-    if (!is.scale && !is.poly && !is.spline &&
-        !(name %in% wrappers && identical(fun, get(name, baseenv()))))
+    if (name %in% wrappers && identical(fun, get(name, baseenv())))
+        return("wrapper")
+    if ((name %in% c("scale", "scale.default") &&
+         identical(fun, get(name, baseenv()))) ||
+        (name == "poly" && identical(fun, stats::poly)) ||
+        (name == "polym" && identical(fun, stats::polym)) ||
+        (!is.null(fun) && name %in% c("ns", "bs") &&
+         identical(environmentName(environment(fun)), "splines")))
+        return(name)
+    NULL
+}
+
+ordiPolyCall <- function(expr, value, multi, plain)
+{
+    args <- match.call(stats::poly, expr, expand.dots = FALSE)
+    degree <- attr(value, "degree")
+    coefs <- attr(value, "coefs")
+    if (!length(degree))
         return(expr)
-    if (is.scale) {
-        ## makepredictcall() can append named settings to positional arguments.
-        ## Start with the original call so matching does not use them twice.
-        expr <- match.call(fun, if (is.null(value)) expr else original)
+    if (multi) {
+        ## poly(x, z) interprets z as the degree on a one-row grid.
+        ## Call polym directly to keep both predictors.
+        expr <- as.call(c(list(quote(stats::polym), args$x), as.list(args$...)))
+    } else {
+        x <- args$x
+        ## A single column, e.g. scale(x), also has a univariate basis.
+        ## Use poly's vector prediction path for its coefficients.
+        if (max(degree) == ncol(value))
+            x <- as.call(list(quote(base::as.numeric), x))
+        expr <- as.call(list(quote(stats::poly), x, simple = plain))
     }
-    for (i in seq_along(expr)[-1L]) {
-        ## I() wraps its result without changing the transformation attributes.
-        inner <- if (identical(fun, base::I)) value else NULL
-        expr[i] <- list(ordiPredictCall(expr[[i]], data, env, value = inner))
-    }
-    if (!is.scale && !is.poly && !is.spline)
-        return(expr)
-    ## Keep fitted calls already supplied by model.frame(). Only their
-    ## nested arguments may still need fitted settings of their own.
-    if (is.poly) {
-        if (is.null(value) && !"coefs" %in% names(expr))
-            value <- eval(expr, envir = data, enclos = env)
-        if (!is.null(coefs <- attr(value, "coefs")))
-            expr$coefs <- coefs
-        else if ("coefs" %in% names(expr))
-            coefs <- eval(expr$coefs, envir = data, enclos = env)
-        ## Univariate coefficients can also come from a one-column matrix,
-        ## e.g. poly(scale(x), 2). Use the vector prediction path without
-        ## evaluating the input again to inspect its dimensions.
-        if (is.list(coefs) && all(c("alpha", "norm2") %in% names(coefs))) {
-            expr <- match.call(stats::poly, expr)
-            expr$x <- as.call(list(quote(base::as.numeric), expr$x))
-        }
-        return(expr)
-    }
-    if (is.spline && all(c("knots", "Boundary.knots") %in% names(expr)))
-        return(expr)
-    if (is.null(value))
-        value <- eval(expr, envir = data, enclos = env)
-    if (is.scale) {
-        if (!is.null(center <- attr(value, "scaled:center")))
-            expr$center <- center
-        if (!is.null(scale <- attr(value, "scaled:scale")))
-            expr$scale <- scale
-        return(expr)
-    }
-    stats::makepredictcall(value, expr)
+    expr$degree <- max(degree)
+    expr$coefs <- coefs
+    expr$raw <- is.null(coefs)
+    expr
 }

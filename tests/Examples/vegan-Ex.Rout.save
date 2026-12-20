@@ -5762,15 +5762,15 @@ Variable: Management
    Comparison Df  Inertia         R2        F N.Perm Pr(>F)
 1 b2 - b1 = 0  1 3.811531 0.04530866 1.131558     99   0.26
 > 
-> ## Keep the fitted polynomial basis when comparing at the mean of A1
-> pmod <- rda(dune ~ Management + poly(A1, 2), data = dune.env)
-> ordicomparisons(pmod, "Management", comparison = "HF - BF = 0",
+> ## Compare pastures and hayfields at the mean thickness of the A1 horizon
+> pmod <- rda(dune ~ Use * poly(A1, 2, simple = TRUE), data = dune.env)
+> ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
 +                newdata = "mean", permutations = 99)
 Permutation comparisons for constrained ordination
-Variable: Management 
+Variable: Use
 
-   Comparison Df  Inertia         R2       F N.Perm Pr(>F)
-1 HF - BF = 0  1 3.457631 0.04110176 1.01739     99   0.34
+          Comparison Df  Inertia         R2       F N.Perm Pr(>F)
+1 Pasture - Hayfield  1 5.724249 0.06804563 1.55187     99   0.12
 > 
 > set.seed(42)
 > idat <- expand.grid(treatment = factor(c("control", "low", "high"),
