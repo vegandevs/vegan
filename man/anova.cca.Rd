@@ -265,6 +265,14 @@ permutest(x, ...)
   result also records \code{permustat}, \code{groups}, group sizes and
   observed dispersions, the modified denominator, its effective degrees
   of freedom, and the permuted modified pseudo-\eqn{F} values.
+
+  With \code{by = "contrast"}, \code{F.perm} has one row per permutation
+  and one column per row of the ANOVA table, in the same order. A joint
+  test has one column. Separate comparisons use the same permutations
+  of the observations, but each comparison generally uses residuals
+  from a different reduced model. Use \code{\link{permustats}} to
+  extract the observed and permuted statistics. If no permutations
+  were performed, the table has no \code{F.perm} attribute.
 }
 
 \references{

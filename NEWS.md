@@ -47,7 +47,9 @@
   continental-shelf example and provide a published numerical benchmark.
 
 * `anova.cca` accepts `by = "contrast"` as an ANOVA-style interface to
-  `ordicomparisons`. `adonis2(return = "model")` retains its fitted distance
+  `ordicomparisons`. Use `permustats` on the ANOVA table to extract the
+  observed and permuted pseudo-$F$ statistics for each comparison.
+  `adonis2(return = "model")` retains its fitted distance
   model for later comparisons. Specify the permutation design when
   running each test. The retained model supports fitted and residual
   dissimilarities and adjusted R². Use `dbrda` for ordination scores

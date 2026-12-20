@@ -28,7 +28,8 @@
             if (!missing(groups))
                 stop("'groups' only applies to tests with 'permustat = \"modified-F\"'")
             cmp <- ordicomparisons(object, ..., permutations = permutations,
-                               strata = strata, parallel = parallel)
+                                   strata = strata, parallel = parallel,
+                                   .keep.perm = TRUE)
             return(.comparisonsAnova(cmp, object))
         }
     }

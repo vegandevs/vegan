@@ -733,10 +733,18 @@ You can also request these comparisons through \code{anova()} using
 \code{ordicomparisons()} and returns the results in an ANOVA table:
 
 <<anova-bridge>>=
-anova(mod, by = "contrast", variable = "Management",
-      comparison = "reference", reference = "BF",
-      permutations = perm)
+(tab <- anova(mod, by = "contrast", variable = "Management",
+              comparison = "reference", reference = "BF",
+              permutations = perm))
 @
+
+Use \code{permustats(tab)\$permutations} to extract the permuted
+pseudo-$F$ statistics. Each of the 99 rows gives the results for one
+permutation of the sites. For each comparison (column), we permute
+residuals from a different model. At a given value of \code{A1}, we
+assume equal means for HF and BF in the first test, NM and BF in the
+second, and SF and BF in the third. With \code{joint = TRUE}, we test
+all three differences together and get a single column.
 
 In \code{anova()}, \code{by} selects the type of test. To name a
 grouping variable, as in \code{by = "habitat"}, call

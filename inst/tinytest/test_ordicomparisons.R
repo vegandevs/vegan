@@ -112,6 +112,11 @@ expect_equal(tie.joint[["Pr(>F)"]], 2/4)
 tie.test <- permutest(tie.fit3, permutations = tie.per3)
 expect_equal(tie.test$den[1:2], c(0.75, 2.25), tolerance = 1e-5)
 expect_equal(drop(tie.test$F.perm), 3 * tie.test$num / tie.test$den)
+tie.tab <- anova(tie.fit3, by = "contrast", variable = "g", joint = TRUE,
+                 permutations = tie.per3)
+expect_identical(dim(attr(tie.tab, "F.perm")), c(3L, 1L))
+expect_identical(unname(attr(tie.tab, "F.perm")[1, 1]), tie.tab$F)
+expect_equal(summary(permustats(tie.tab))$p, 2/4)
 
 ### A small fitted axis omitted from the ordination still contributes
 ### to the observed and permuted test statistics.
@@ -186,6 +191,7 @@ observed.tab <- anova(tie.rda, by = "contrast", variable = "g", permutations = 0
 expect_equal(observed.tab$F, result$F)
 expect_identical(observed.tab[["Pr(>F)"]], NA_real_)
 expect_match(attr(observed.tab, "heading")[1L], "without permutations")
+expect_error(permustats(observed.tab), "no permutation data available")
 complete <- suppressMessages(ordicomparisons(tie.sc,
     permutations = how(nperm = 0, complete = TRUE)))
 expect_equal(complete$N.Perm, 719L)
@@ -1099,6 +1105,21 @@ atab.grouped <- anova(imod, "trt", "pairwise", NULL, NULL, "season",
                      by = "contrast", permutations = iper)
 expect_equal(atab.grouped$F, iby$F)
 expect_true(all(endsWith(rownames(atab.grouped), paste0("(season = ", iby$season, ")"))))
+## BF and HF have different sample sizes. Remove the pooled group
+## mean from the contrast before permuting the conditioning variables.
+denv$hf <- residuals(lm(BF_vs_HF ~ Management_BF_HF, data = denv))
+partial.hf <- rda(dune ~ hf + Condition(Management_BF_HF), data = denv)
+expect_equal(attr(atab, "F.perm")[, 1L],
+             drop(permutest(partial.hf, permutations = per)$F.perm))
+expect_true(is.null(attr(pw, "F.perm")))
+for (tab in list(atab, atab.adj, atab.grouped, mixed.tab)) {
+    stats <- permustats(tab)
+    expect_identical(ncol(stats$permutations), nrow(tab))
+    expect_identical(colnames(stats$permutations), rownames(tab))
+    expect_identical(names(stats$statistic), rownames(tab))
+    expect_equal(unname(stats$statistic), tab$F)
+    expect_equal(summary(stats)$p, tab[["Pr(>F)"]])
+}
 expect_error(anova(mod, by = "contrast", variable = "Management",
                    test = "parametric"),
              info = "contrast bridge rejects parametric F test")
@@ -1256,6 +1277,11 @@ expect_warning(swap.tab <- anova(swap.mod, "g", "pairwise", NULL, NULL,
                parallel = 2), pattern = "2 of 3.*3 of 3")
 expect_equal(swap.tab[["Pr(>F)"]], swap.cmp[["Pr(>F)"]])
 expect_identical(attr(swap.tab, "rank.loss"), attr(swap.cmp, "rank.loss"))
+swap.stats <- permustats(swap.tab)
+expect_equal(swap.stats$permutations[, 2L], numeric(3))
+expect_identical(summary(swap.stats)$p, swap.tab[["Pr(>F)"]])
+expect_true(is.na(summary(swap.stats)$z[2L]))
+expect_identical(summary(c(swap.stats, swap.stats))$p, c(1/7, NA_real_))
 
 ### In the first two permutations the two tested columns become
 ### collinear, though neither column is zero. The third is a tie.

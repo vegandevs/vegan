@@ -17,11 +17,13 @@ ordicomparisons(object, ...)
 \method{ordicomparisons}{cca}(object, variable, comparison = "pairwise",
     reference = NULL, newdata = NULL, by = NULL, joint = FALSE,
     permutations = how(nperm = 999), strata = NULL,
-    parallel = getOption("mc.cores"), adjust = "none", wts = NULL, ...)
+    parallel = getOption("mc.cores"), adjust = "none", wts = NULL, ...,
+    .keep.perm = FALSE)
 
 \method{ordicomparisons}{vegan_contrasts}(object, comparison = "pairwise",
     reference = NULL, joint = FALSE, permutations = how(nperm = 999),
-    strata = NULL, parallel = getOption("mc.cores"), adjust = "none", ...)
+    strata = NULL, parallel = getOption("mc.cores"), adjust = "none", ...,
+    .keep.perm = FALSE)
 
 \method{print}{vegan_comparisons}(x, ...)
 }
@@ -65,6 +67,8 @@ each group must be positive.}
 \item{\dots}{Arguments passed to the selected method. The comparison
 methods reject unused arguments. The print method passes additional
 arguments to \code{print.data.frame}.}
+\item{.keep.perm}{Used internally by \code{\link{anova.cca}} to retain
+the permuted pseudo-\eqn{F} statistics.}
 }
 \details{
 This is the main user interface for ordination comparisons. Supply a fitted
@@ -210,8 +214,13 @@ If no permutations were performed, \code{N.Perm} is zero and the
 p-values are \code{NA}. An unavailable p-value stays \code{NA} after adjustment.
 The adjustment counts all requested comparisons.
 
-If the function issues this warning, the \code{rank.loss} attribute
-gives counts for each result row. The \code{complete} column counts
+To save memory, \code{ordicomparisons} discards the permuted statistics
+by default. To inspect them, use \code{anova} with \code{by = "contrast"}
+and apply \code{\link{permustats}} to the ANOVA table.
+
+If the function warns about confounding after permutation, the
+\code{rank.loss} attribute gives counts for each result row.
+The \code{complete} column counts
 permutations in which no contrast was estimable. The \code{partial}
 column counts permutations in which at least one independent contrast
 remained estimable but the number fell below the original \code{Df}.

@@ -172,20 +172,21 @@ ordicomparisons.cca <-
              newdata = NULL, by = NULL, joint = FALSE,
              permutations = how(nperm = 999), strata = NULL,
              parallel = getOption("mc.cores"), adjust = "none", wts = NULL,
-             ...)
+             ..., .keep.perm = FALSE)
 {
     .checkComparisonDots(...)
     profiles <- ordicontrasts(object, variable = variable,
                                  newdata = newdata, by = by, wts = wts)
     ordicomparisons(profiles, comparison = comparison, reference = reference,
                 joint = joint, permutations = permutations, strata = strata,
-                parallel = parallel, adjust = adjust)
+                parallel = parallel, adjust = adjust, .keep.perm = .keep.perm)
 }
 
 ordicomparisons.vegan_contrasts <-
     function(object, comparison = "pairwise", reference = NULL,
              joint = FALSE, permutations = how(nperm = 999), strata = NULL,
-             parallel = getOption("mc.cores"), adjust = "none", ...)
+             parallel = getOption("mc.cores"), adjust = "none", ...,
+             .keep.perm = FALSE)
 {
     .checkComparisonDots(...)
     adjust <- match.arg(adjust, p.adjust.methods)
@@ -249,9 +250,16 @@ ordicomparisons.vegan_contrasts <-
     }
 
     total <- .r2Total(fit)
-    ans <- lapply(specs, function(spec) {
+    ## Only ANOVA needs the permutation statistics for all comparisons.
+    F.perm <- if (.keep.perm && nrow(perm))
+        matrix(NA_real_, nrow(perm), length(specs))
+    ans <- vector("list", length(specs))
+    for (i in seq_along(specs)) {
+        spec <- specs[[i]]
         z <- .comparisonTest(fit, basis, triangular, pivot, spec$L, perm,
                              parallel)
+        if (!is.null(F.perm))
+            F.perm[, i] <- z$F.perm
         tab <- data.frame(Comparison = spec$label, Df = z$df,
                           Inertia = z$inertia,
                           R2 = z$inertia / total,
@@ -264,8 +272,8 @@ ordicomparisons.vegan_contrasts <-
             names(group) <- labels[-seq_along(reserved)]
             tab <- cbind(group, tab, row.names = NULL)
         }
-        list(tab = tab, loss = z$loss)
-    })
+        ans[[i]] <- list(tab = tab, loss = z$loss)
+    }
     out <- do.call(rbind, lapply(ans, `[[`, "tab"))
     rownames(out) <- NULL
     loss <- do.call(rbind, lapply(ans, `[[`, "loss"))
@@ -292,6 +300,7 @@ ordicomparisons.vegan_contrasts <-
     attr(out, "joint") <- joint
     attr(out, "Random.seed") <- attr(perm, "seed")
     attr(out, "control") <- attr(perm, "control")
+    attr(out, "F.perm") <- F.perm
     class(out) <- c("vegan_comparisons", "data.frame")
     out
 }
@@ -1077,7 +1086,7 @@ print.vegan_comparisons <- function(x, ...)
         p <- (sum(tst$F.perm >= tst$F.0 - eps) + 1) / (tst$nperm + 1)
     }
     list(df = rank, inertia = contrast, F = unname(tst$F.0), p = p,
-         loss = loss)
+         loss = loss, F.perm = tst$F.perm)
 }
 
 .warnComparisonLoss <- function(loss, nperm)
@@ -1134,6 +1143,11 @@ print.vegan_comparisons <- function(x, ...)
                                   do.call(paste, c(unname(values), sep = ", ")), ")")
     }
     rownames(keep) <- make.unique(labels)
+    F.perm <- attr(x, "F.perm")
+    if (!is.null(F.perm)) {
+        colnames(F.perm) <- rownames(keep)
+        attr(keep, "F.perm") <- F.perm
+    }
     heading <- if (x$N.Perm[1L]) "Permutation test for specified comparisons\n" else
         "Comparison statistics without permutations\n"
     if (inherits(object, "adonis2_fit")) {

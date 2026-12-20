@@ -78,6 +78,14 @@
                        greater = pmore[i],
                        less = pless[i])
     object$p <- pmin.int(1, (p + 1)/(nsimul + 1))
+    ## A comparison can be confounded with other effects in every
+    ## permutation. Its zero statistics do not give a valid p-value.
+    loss <- attr(object, "rank.loss")
+    if (!is.null(loss)) {
+        unavailable <- loss[, "complete"] == nrow(permutations)
+        object$p[unavailable] <- NA_real_
+        object$z[unavailable] <- NA_real_
+    }
     ## out
     class(object) <- "summary.permustats"
     object
@@ -120,10 +128,12 @@
         p <- do.call(rbind, lapply(mods, function(z) z$permutations))
     else
         p <- do.call(c, lapply(mods, function(z) z$permutations))
+    loss <- lapply(mods, attr, "rank.loss")
     ## return permustats
     structure(list(statistic = stats,
                    permutations = p,
                    alternative = alt),
+              rank.loss = Reduce("+", Filter(Negate(is.null), loss)),
               class = "permustats")
 }
 
@@ -373,6 +383,7 @@
        "statistic" = structure(F.0, names = rownames(x)[k]),
        "permutations" = F.perm,
        "alternative" = "greater"),
+       rank.loss = attr(x, "rank.loss"),
        class = "permustats")
 }
 
