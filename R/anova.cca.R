@@ -19,6 +19,12 @@
                 stop("comparison tests require 'model = \"reduced\"'")
             if (test != "permutation")
                 stop("comparison tests require 'test = \"permutation\"'")
+            if (!missing(cutoff))
+                stop("'cutoff' only applies to tests with 'by = \"axis\"'")
+            if (!missing(scope))
+                stop("'scope' only applies to tests with 'by = \"margin\"'")
+            if (!missing(groups))
+                stop("'groups' only applies to tests with 'permustat = \"modified-F\"'")
             cmp <- ordicomparisons(object, ..., permutations = permutations,
                                strata = strata, parallel = parallel)
             return(.comparisonsAnova(cmp, object))

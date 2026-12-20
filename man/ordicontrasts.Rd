@@ -36,7 +36,9 @@ within which profiles are averaged.}
 a numeric weight column in \code{newdata}. At least one weight in each
 group must be positive.}
 \item{x}{A \code{"vegan_contrasts"} object.}
-\item{\dots}{Arguments passed to methods or to \code{print.data.frame}.}
+\item{\dots}{Arguments passed to the selected method. The \code{cca}
+method rejects unused arguments. The print method passes additional
+arguments to \code{print.data.frame}.}
 }
 \details{
 Use \code{\link{ordicomparisons}} as the main interface for specifying and
@@ -44,6 +46,11 @@ testing comparisons. Use \code{ordicontrasts} to inspect the adjusted
 profiles or refer to their rows in custom expressions. Individual rows
 are quantities to be contrasted; they are not themselves necessarily
 zero-sum contrasts.
+
+Choose \code{variable}, \code{newdata}, \code{by} and \code{wts} when
+you create the profiles. To change any of these settings, call
+\code{ordicontrasts} again. Supply the comparison and permutation
+settings to \code{ordicomparisons} when you test the differences.
 
 A comparison profile represents one level of the focal factor with the other
 variables averaged or held fixed. The printed table identifies what is being

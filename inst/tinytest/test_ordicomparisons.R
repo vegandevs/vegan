@@ -1014,6 +1014,53 @@ expect_error(anova(mod, by = "contrast", variable = "Management",
                    permustat = "modified-F", groups = dune.env$Management),
              pattern = "contrast comparisons require",
              info = "modified-F is not silently ignored by contrast bridge")
+expect_error(anova(mod, by = "contrast", variable = "Management", model = "full"),
+             pattern = "reduced")
+expect_error(anova(mod, by = "contrast", variable = "Management", first = TRUE,
+                   permutations = per), pattern = "first")
+expect_error(anova(mod, by = "contrast", variable = "Management", cutoff = 0.1,
+                   permutations = per), pattern = "cutoff")
+expect_error(anova(mod, by = "contrast", variable = "Management", scope = ~ A1,
+                   permutations = per), pattern = "scope")
+expect_error(anova(mod, by = "contrast", variable = "Management",
+                   groups = stop("evaluated"), permutations = per), pattern = "groups")
+
+### A different value of A1 changes the comparison in an interaction.
+### It must be supplied when constructing the profiles.
+arg.fit <- rda(dune ~ Management * A1, data = dune.env)
+arg.sc <- ordicontrasts(arg.fit, "Management")
+arg.at <- data.frame(A1 = 11)
+arg.new <- ordicontrasts(arg.fit, "Management", newdata = arg.at)
+arg.cmp <- ordicomparisons(arg.fit, "Management", "NM - HF",
+                           newdata = arg.at, permutations = per)
+arg.tab <- anova(arg.fit, by = "contrast", variable = "Management",
+                 comparison = "NM - HF", newdata = arg.at, permutations = per)
+expect_equal(ordicomparisons(arg.new, "NM - HF", permutations = per)$F, arg.cmp$F)
+expect_equal(arg.tab$F, arg.cmp$F)
+expect_false(isTRUE(all.equal(ordicomparisons(arg.sc, "NM - HF",
+                                               permutations = per)$F, arg.cmp$F)))
+expect_error(ordicomparisons(arg.sc, "NM - HF", newdata = arg.at, permutations = per),
+             pattern = "newdata.*ordicontrasts")
+expect_error(ordicomparisons(arg.sc, "NM - HF", by = "A1", wts = stop("evaluated"),
+                             permutations = per), pattern = "by.*wts.*ordicontrasts")
+expect_error(ordicomparisons(arg.sc, variable = "Management", permutations = per),
+             pattern = "variable.*ordicontrasts")
+
+### Report named and unnamed extras without evaluating them.
+expect_error(ordicontrasts(mod, "Management", newdta = stop("evaluated")),
+             pattern = "newdta")
+expect_error(ordicontrasts(mod, "Management", NULL, NULL, NULL, stop("evaluated")),
+             pattern = "unnamed")
+expect_error(ordicomparisons(mod, "Management", model = "full", test = "parametric",
+                             permustat = "modified-F", permutations = per),
+             pattern = "model.*test.*permustat")
+expect_error(ordicomparisons(sc, permutations = per, permustat = "modified-F"),
+             pattern = "permustat")
+for (bad in list(0, 1L, 2, "TRUE", NA, logical(), c(TRUE, FALSE), matrix(TRUE)))
+    expect_error(ordicomparisons(sc, joint = bad, permutations = per),
+                 pattern = "'joint' must be TRUE or FALSE")
+expect_error(ordicomparisons(mod, "Management", joint = 2, permutations = per),
+             pattern = "'joint' must be TRUE or FALSE")
 
 ### Retained fits preserve the upstream modified-F omnibus calculation
 modified.table <- adonis2(dune ~ Management, data = dune.env,

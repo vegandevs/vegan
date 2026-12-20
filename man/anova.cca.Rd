@@ -65,8 +65,9 @@ permutest(x, ...)
     of interest is confounded with other model effects in every
     permutation, the p-value is \code{NA}. See \code{\link{ordicomparisons}}
     for an example and details of the \code{rank.loss} attribute.
-    This option requires
-    a reduced-model permutation test with \code{permustat = "pseudo-F"}.
+    This option requires a reduced-model permutation test with
+    \code{permustat = "pseudo-F"}. Omit \code{first}, \code{cutoff},
+    \code{scope} and \code{groups} when using \code{by = "contrast"}.
     \code{by} cannot be used together with
     \code{first = TRUE}.}
 
@@ -118,15 +119,17 @@ permutest(x, ...)
     must be in the same order as the observations used to fit the model.
     See Details for the supported models.}
 
-  \item{\dots}{Parameters passed to other functions.  \code{anova.cca}
-    passes all arguments to \code{permutest.cca}. In \code{anova} with
+  \item{\dots}{Parameters passed to other functions. For the overall
+    permutation test, \code{anova.cca} passes additional arguments to
+    \code{permutest.cca}. In \code{anova} with
     \code{by = "axis"} you can use argument \code{cutoff} (defaults
     \code{1}) which stops permutations after exceeding the given
     level. With \code{by = "contrast"}, arguments in \code{\dots} are
     passed to \code{ordicomparisons}, including \code{variable},
-    \code{comparison}, \code{reference}, \code{newdata}, and
-    \code{joint}. Use \code{\link{ordicontrasts}} to inspect and name
-    profile rows before testing. }
+    \code{comparison}, \code{reference}, \code{newdata}, \code{joint},
+    \code{adjust} and \code{wts}. To name a grouping variable with
+    \code{by}, call \code{\link{ordicomparisons}} directly. Use
+    \code{\link{ordicontrasts}} to inspect the profiles before testing. }
 }
 
 \details{

@@ -413,9 +413,10 @@ More than one variable may be named in \code{by}; each observed
 combination becomes a group. Other model variables that vary within
 those groups are still listed under \code{Averaged over}.
 
-An explicit \code{newdata} data frame asks about a chosen population or
-setting. Here treatment comparisons are evaluated only in \code{heath}. The
-factor is created with the levels used in the fitted model.
+The profiles in \code{isc} cover both habitats. To compare treatments
+only in heath, we create new profiles with \code{newdata} set to a
+data frame containing just that habitat. We keep the factor levels
+used in the fitted model.
 
 <<interaction-newdata>>=
 heath <- data.frame(
@@ -427,9 +428,11 @@ ordicomparisons(heath.sc, comparison = "trt.vs.ctrl",
             permutations = iper)
 @
 
-Supplying several rows in \code{newdata} averages over those rows; it
-does not automatically produce a separate result for each row. Use
-\code{by} when separate results are wanted.
+Choose the reference data, groups and weights when you create the
+profiles. To change them, call \code{ordicontrasts()} again or supply
+the fitted model and the new settings to \code{ordicomparisons()}.
+With several rows in \code{newdata}, we average over those rows.
+Use \code{by} to get separate results for each group.
 
 The profile identifiers can select simple effects directly. From the
 printed table, high--control is \code{b3 - b1} in grass and
@@ -714,15 +717,14 @@ anova(mod, by = "contrast", variable = "Management",
       permutations = perm)
 @
 
-The result uses the familiar \code{anova.cca()} layout. The full
-\code{ordicomparisons()} interface is preferable
-when reference populations, grouped or cross-group comparisons, or
-adjustments for multiple testing are needed. Use \code{ordicontrasts()}
-to inspect profiles before writing custom expressions. Existing \code{by = "onedf"}
-tests have a different
-purpose: they are sequential tests of the columns produced by the
-factor coding. Their meaning can therefore change with the chosen
-factor coding.
+In \code{anova()}, \code{by} selects the type of test. To name a
+grouping variable, as in \code{by = "habitat"}, call
+\code{ordicomparisons()} directly. Use \code{ordicontrasts()} to inspect
+the profiles before writing custom expressions.
+
+With \code{by = "onedf"}, \code{anova()} tests the columns produced
+by the factor coding in sequence. The meaning of those tests therefore
+depends on the coding you choose.
 
 \section{Current limitations and result attributes}
 

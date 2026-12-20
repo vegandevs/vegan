@@ -12,9 +12,29 @@ ordicontrasts.default <- function(object, ...)
     stop("no 'ordicontrasts' method for objects of class ",
          paste(class(object), collapse = "/"))
 
+## Report unused arguments without evaluating them. Profile settings
+## reach ... only when the caller supplied an existing profile table.
+.checkComparisonDots <- function(...)
+{
+    n <- ...length()
+    if (!n)
+        return(invisible(NULL))
+    args <- ...names()
+    if (is.null(args))
+        args <- rep.int("", n)
+    labels <- ifelse(nzchar(args), paste0("'", args, "'"), "<unnamed>")
+    msg <- sprintf(ngettext(n, "unused argument %s", "unused arguments %s"),
+                   paste(labels, collapse = ", "))
+    if (any(args %in% c("variable", "newdata", "by", "wts")))
+        msg <- paste0(msg, ". To change 'variable', 'newdata', 'by' or 'wts', ",
+                      "create new profiles with ordicontrasts().")
+    stop(msg, call. = FALSE)
+}
+
 ordicontrasts.cca <- function(object, variable, newdata = NULL, by = NULL,
                                 wts = NULL, ...)
 {
+    .checkComparisonDots(...)
     if (is.null(object$terms) || is.null(object$terminfo))
         stop("comparison profiles need a model fitted with the formula interface")
     if (length(variable) != 1L || !is.character(variable))
@@ -154,11 +174,12 @@ ordicomparisons.cca <-
              parallel = getOption("mc.cores"), adjust = "none", wts = NULL,
              ...)
 {
+    .checkComparisonDots(...)
     profiles <- ordicontrasts(object, variable = variable,
                                  newdata = newdata, by = by, wts = wts)
     ordicomparisons(profiles, comparison = comparison, reference = reference,
                 joint = joint, permutations = permutations, strata = strata,
-                parallel = parallel, adjust = adjust, ...)
+                parallel = parallel, adjust = adjust)
 }
 
 ordicomparisons.vegan_contrasts <-
@@ -166,8 +187,10 @@ ordicomparisons.vegan_contrasts <-
              joint = FALSE, permutations = how(nperm = 999), strata = NULL,
              parallel = getOption("mc.cores"), adjust = "none", ...)
 {
+    .checkComparisonDots(...)
     adjust <- match.arg(adjust, p.adjust.methods)
-    if (length(joint) != 1L || is.na(joint))
+    if (!is.logical(joint) || length(joint) != 1L || !is.null(dim(joint)) ||
+        is.na(joint))
         stop("'joint' must be TRUE or FALSE")
 
     fit <- attr(object, "model")

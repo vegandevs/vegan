@@ -43,7 +43,8 @@ Include all predictors in the constraints except the focal factor.
 See \code{\link{ordicontrasts}} for details.}
 \item{by}{Optional names of columns in the reference data defining groups
 within which profiles and recipe comparisons are computed.}
-\item{joint}{Test all resulting rows as one joint comparison.}
+\item{joint}{A single logical value. Use \code{TRUE} to test all
+comparisons together or \code{FALSE} to test each one separately.}
 \item{permutations}{A permutation count, matrix, or control object returned
 by \code{\link[permute]{how}}.}
 \item{strata}{An optional factor or integer vector restricting permutations.}
@@ -54,7 +55,9 @@ by \code{\link[permute]{how}}.}
 name of a numeric weight column in \code{newdata}. At least one weight in
 each group must be positive.}
 \item{x}{A result returned by \code{ordicomparisons}.}
-\item{\dots}{Arguments passed to methods or to \code{print.data.frame}.}
+\item{\dots}{Arguments passed to the selected method. The comparison
+methods reject unused arguments. The print method passes additional
+arguments to \code{print.data.frame}.}
 }
 \details{
 This is the main user interface for ordination comparisons. Supply a fitted
@@ -65,10 +68,15 @@ selected by \code{permustat = "modified-F"} in \code{anova.cca} and
 \code{adonis2} is currently limited to omnibus group tests and is not
 available for these contrast-specific reduced-model tests.
 
-The model method is a convenience interface: it first calls
-\code{ordicontrasts} and then compares those rows. Constructing the profile
-table explicitly is useful when the meaning and ordering of the rows should be
-checked, especially for interactions.
+When you supply a fitted model, \code{ordicomparisons} calls
+\code{ordicontrasts} to construct the profiles before testing the
+comparisons. You can also create the profiles yourself to check their
+values and order, especially for interactions.
+
+When you supply a profile table, \code{ordicomparisons} uses those
+profiles as they stand. To change \code{variable}, \code{newdata},
+\code{by} or \code{wts}, create new profiles with \code{ordicontrasts}
+or pass the fitted model and the new settings to \code{ordicomparisons}.
 
 Fitted transformation settings are reused when constructing the comparison
 profiles. For example, \code{poly()} uses its fitted polynomial basis and
