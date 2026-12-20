@@ -539,6 +539,19 @@ mixed.tab <- anova(imod, "trt", mixed.spec, NULL, NULL, "season",
                    by = "contrast", permutations = iper)
 expect_equal(mixed.tab$F, mixed$F)
 expect_identical(tail(rownames(mixed.tab), 1L), "between")
+## In a joint test the label and the rows of the contrast matrix must
+## identify each season. The comparison across seasons has no group.
+mixed.labels <- c(paste0("within: ", iby$Comparison, " (season = ",
+                         iby$season, ")"), "between")
+mixed.L <- attr(mixed.joint, "comparison.matrices")$comparisons[[1L]]
+expect_identical(rownames(mixed.L), mixed.labels)
+expect_identical(mixed.joint$Comparison, paste(mixed.labels, collapse = "; "))
+joint.tab <- anova(imod, "trt", mixed.spec, NULL, NULL, "season",
+                   by = "contrast", joint = TRUE, adjust = "holm",
+                   permutations = iper)
+expect_identical(rownames(joint.tab), mixed.joint$Comparison)
+expect_identical(colnames(attr(joint.tab, "F.perm")), mixed.joint$Comparison)
+expect_identical(joint.tab[["Pr(>F).adj"]], mixed.joint[["Pr(>F)"]])
 
 ## In an additive model each treatment contrast is the same in both
 ## seasons. The last row requests the first contrast by profile number.
@@ -590,6 +603,15 @@ idat.groups <- transform(idat,
 imod.groups <- rda(Y ~ trt * season, data = idat.groups)
 isc.groups <- ordicontrasts(imod.groups, "trt", by = c("a", "b"))
 expect_equal(nrow(isc.groups), 6L)
+joint.groups <- ordicomparisons(isc.groups, "B - A", joint = TRUE,
+                                permutations = iper)
+expect_identical(joint.groups$Comparison,
+                 "B - A (a = x, b = y.z); B - A (a = x.y, b = z)")
+expect_equal(joint.groups$Df, 2L)
+joint.ids <- ordicomparisons(isc.groups, c("b2 - b1", "b5 - b4"),
+                             joint = TRUE, permutations = iper)
+expect_identical(joint.ids$Comparison, "b2 - b1; b5 - b4")
+expect_equal(joint.groups$F, joint.ids$F)
 
 ## Model names can also occur in output columns.
 idat.names <- transform(idat, Profile = trt, Df = season)

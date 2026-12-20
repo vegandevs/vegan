@@ -46,8 +46,9 @@ Include all predictors in the constraints except the focal factor.
 See \code{\link{ordicontrasts}} for details.}
 \item{by}{Optional names of columns in the reference data defining groups
 within which profiles and recipe comparisons are computed.}
-\item{joint}{A single logical value. Use \code{TRUE} to test all
-comparisons together or \code{FALSE} to test each one separately.}
+\item{joint}{Use \code{TRUE} to test all comparisons together, including
+those from different groups or list entries. Use \code{FALSE} to test
+each comparison separately.}
 \item{permutations}{The number of permutations, a permutation matrix
 or a design specified with \code{\link[permute]{how}}. Each row of a
 matrix must contain each observation index exactly once, using the
@@ -58,8 +59,9 @@ observation in the fitted model. Observations are permuted only within
 each stratum. Omit \code{strata} if you supply a matrix or a
 \code{how} object that specifies blocks or contains stored permutations.}
 \item{parallel}{Number of parallel workers or a predefined socket cluster.}
-\item{adjust}{A multiple-testing method accepted by
-\code{\link[stats]{p.adjust}}.}
+\item{adjust}{A method accepted by \code{\link[stats]{p.adjust}}.
+The adjustment applies to all rows in the result, across all groups
+and all entries in a list of comparisons.}
 \item{wts}{Optional finite, non-negative profile-averaging weights, or the
 name of a numeric weight column in \code{newdata}. At least one weight in
 each group must be positive.}
@@ -142,13 +144,23 @@ For example, in the additive model \code{y ~ treatment + site},
 the treatment difference is the same at every site. With
 \code{by = "site"}, the table shows the result for each site.
 When several rows specify the same contrast, \code{ordicomparisons}
-runs the test once. All rows count when adjusting p-values.
+runs the test once.
 
-With \code{joint = TRUE}, the function tests all requested comparisons
-together, including those from different groups.
-The number of independent contrasts determines the degrees of freedom
-for the joint test. Separate tests share one validated
-permutation matrix. The \code{parallel} argument is passed to each individual
+For separate tests, \code{adjust} treats all rows returned by one call
+as a single family. For example, comparing two treatments with a control
+in each of three habitats gives six p-values. With \code{adjust = "holm"},
+the function adjusts all six together. Repeated comparisons and rows with
+unavailable p-values count towards the family size.
+
+With \code{joint = TRUE}, the same six comparisons give one test.
+The null hypothesis is that both treatment means equal the control
+mean in each habitat. The number of independent contrasts determines
+the degrees of freedom for the joint test. The label identifies the
+group for each within-group comparison. The single p-value is unchanged
+by \code{adjust}.
+
+Separate tests share one validated permutation matrix.
+The \code{parallel} argument is passed to each individual
 \code{permutest.cca} call, so comparisons are processed sequentially while
 permutations within a test may run in parallel.
 
@@ -218,7 +230,6 @@ p-values even when \code{adjust = "none"}. Use
 
 If no permutations were performed, \code{N.Perm} is zero and the
 p-values are \code{NA}. An unavailable p-value stays \code{NA} after adjustment.
-The adjustment counts all requested comparisons.
 
 To save memory, \code{ordicomparisons} discards the permuted statistics
 by default. To inspect them, use \code{anova} with \code{by = "contrast"}

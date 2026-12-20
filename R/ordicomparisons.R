@@ -244,8 +244,11 @@ ordicomparisons.vegan_contrasts <-
     }
     if (joint && length(specs) > 1L) {
         L <- do.call(rbind, lapply(specs, `[[`, "L"))
-        specs <- list(list(label = paste(vapply(specs, `[[`, "", "label"),
-                                             collapse = "; "),
+        if (length(by) && !is.null(contrasts$level)) {
+            group <- do.call(rbind, lapply(specs, `[[`, "group"))
+            rownames(L) <- .comparisonGroupLabels(rownames(L), by, group)
+        }
+        specs <- list(list(label = paste(rownames(L), collapse = "; "),
                            L = L, group = NULL))
     }
 
@@ -1146,6 +1149,18 @@ print.vegan_comparisons <- function(x, ...)
     paste0("Ordinary pseudo-F statistic under the reduced model\n",
            howHead(attr(x, "control"), nperm = x$N.Perm[1L]))
 
+## Joint tests and ANOVA tables have no separate grouping columns.
+## Explicit profile comparisons in a mixed list have no group label.
+.comparisonGroupLabels <- function(labels, by, group)
+{
+    grouped <- !is.na(group[[1L]])
+    values <- Map(function(nm, value) paste(nm, value, sep = " = "),
+                  by, group[grouped, , drop = FALSE])
+    labels[grouped] <- paste0(labels[grouped], " (",
+                              do.call(paste, c(unname(values), sep = ", ")), ")")
+    labels
+}
+
 .comparisonsAnova <- function(x, object)
 {
     columns <- c("Df", "Inertia", "F", "Pr(>F)")
@@ -1158,13 +1173,8 @@ print.vegan_comparisons <- function(x, ...)
     names(keep)[2L] <- varname
     labels <- x$Comparison
     group <- seq_len(match("Comparison", names(x)) - 1L)
-    if (length(group)) {
-        grouped <- !is.na(x[[group[1L]]])
-        values <- Map(function(nm, value) paste(nm, value, sep = " = "),
-                      attr(x, "by"), x[grouped, group, drop = FALSE])
-        labels[grouped] <- paste0(labels[grouped], " (",
-                                  do.call(paste, c(unname(values), sep = ", ")), ")")
-    }
+    if (length(group))
+        labels <- .comparisonGroupLabels(labels, attr(x, "by"), x[group])
     rownames(keep) <- make.unique(labels)
     F.perm <- attr(x, "F.perm")
     if (!is.null(F.perm)) {

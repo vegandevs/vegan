@@ -340,19 +340,22 @@ For example, C--B can be obtained by subtracting B--A from C--A, so
 the three pairwise comparisons among A, B, and C give a joint test with
 two degrees of freedom. The function determines this number automatically.
 
-When separate tests are retained, their $p$-values can be adjusted with
-any method accepted by \code{p.adjust()}. For example:
+For separate tests we can adjust the $p$-values with any method
+accepted by \code{p.adjust()}. Here we use Holm's method for the six
+pairwise comparisons among management types.
 
 <<adjust>>=
 ordicomparisons(mod, "Management", comparison = "pairwise",
             adjust = "holm", permutations = perm)
 @
 
-The adjustment accounts for testing several questions together. It does
-not change the individual pseudo-$F$ statistics or the unadjusted
-$p$-values. Adjustments based on the largest statistic across tests are
-not provided because the separate comparisons generally have different
-null models.
+All rows returned by one call form a single family for adjustment.
+This includes every group defined by \code{by} and every entry in a
+list of comparisons, even when the list mixes comparisons within groups
+with comparisons between groups. The adjustment leaves the pseudo-$F$
+statistics and raw $p$-values unchanged. Adjustments based on the largest
+statistic across tests are unavailable because the separate comparisons
+generally have different null models.
 
 \section{Comparisons in models with interactions}
 
@@ -403,45 +406,53 @@ isc <- ordicontrasts(imod, "treatment", by = "habitat")
 isc
 @
 
-Here \code{Averaged over: none} is expected. Habitat is displayed as a
-grouping column, so it is held at the value in each row rather than
-averaged over. The built-in comparisons are applied separately within each
-habitat:
+Here \code{Averaged over: none} means that we hold habitat fixed in
+each profile. We can now compare the high treatment with the control
+in each habitat and use Holm's method to adjust the two $p$-values
+together.
 
 <<interaction-by-comparisons>>=
-ordicomparisons(isc, comparison = "trt.vs.ctrl",
-            permutations = iper)
+ordicomparisons(isc, "high - control", adjust = "holm",
+                permutations = iper)
 @
 
-If we fitted \code{iY ~ treatment + habitat}, treatment differences
+With \code{joint = TRUE}, we test both differences together. The
+null hypothesis is that the high treatment and control have the
+same mean species composition in each habitat.
+
+<<interaction-by-joint>>=
+ordicomparisons(isc, "high - control", joint = TRUE,
+                permutations = iper)
+@
+
+The joint test has two degrees of freedom and one $p$-value. To find
+out whether the treatment effect differs between habitats, we need
+the difference-in-differences comparison below.
+
+If we fitted \code{iY ~ treatment + habitat}, the treatment difference
 would be the same in both habitats. With \code{by = "habitat"}, we
-would get two tests and four rows. All four rows would count when
-adjusting $p$-values. Omit \code{by} to report each comparison once.
+would get two rows for the same test. Both rows would count when
+adjusting $p$-values. Omit \code{by} to report the comparison once.
 
 More than one variable may be named in \code{by}; each observed
 combination becomes a group. Other model variables that vary within
 those groups are still listed under \code{Averaged over}.
 
-The profiles in \code{isc} cover both habitats. To compare treatments
-only in heath, we create new profiles with \code{newdata} set to a
-data frame containing just that habitat. We keep the factor levels
-used in the fitted model.
+To compare both treatments with the control in heath alone, we supply
+one row of \code{newdata} and keep the fitted factor levels.
 
 <<interaction-newdata>>=
 heath <- data.frame(
     habitat = factor("heath", levels = levels(idat$habitat))
 )
 heath.sc <- ordicontrasts(imod, "treatment", newdata = heath)
-heath.sc
-ordicomparisons(heath.sc, comparison = "trt.vs.ctrl",
-            permutations = iper)
+ordicomparisons(heath.sc, "trt.vs.ctrl", permutations = iper)
 @
 
-Choose the reference data, groups and weights when you create the
-profiles. To change them, call \code{ordicontrasts()} again or supply
-the fitted model and the new settings to \code{ordicomparisons()}.
-With several rows in \code{newdata}, we average over those rows.
-Use \code{by} to get separate results for each group.
+To change the reference data, groups or weights, call
+\code{ordicontrasts()} again or supply the fitted model and the new
+settings to \code{ordicomparisons()}. With several rows in \code{newdata},
+use \code{by} to average within groups.
 
 The profile identifiers can select simple effects directly. From the
 printed table, high--control is \code{b3 - b1} in grass and
@@ -465,6 +476,12 @@ ordicomparisons(isc,
 The \code{b} indices cover all profile rows in their printed order.
 Always inspect that table before writing an expression that crosses
 groups.
+
+If we include \code{"high - control"} and the difference-in-differences
+expression in a list, we get three tests in one call. Holm's method
+would adjust all three $p$-values together. A joint test would still
+have two degrees of freedom because the third comparison is the
+difference between the first two.
 
 The same approach extends to interactions among three or more variables:
 use \code{by} or \code{newdata} to specify the combinations of the other
