@@ -47,7 +47,9 @@ permutest(x, ...)
   \item{permutations}{a list of control values for the permutations
     as returned by the function \code{\link[permute]{how}}, or the
     number of permutations required, or a permutation matrix where each
-    row gives the permuted indices.}
+    row gives the permuted indices. With \code{by = "contrast"},
+    use \code{permutations = 0} to calculate the observed statistics
+    without a permutation test. The p-values are then \code{NA}.}
 
   \item{by}{The default (\code{NULL}) performs overall test for the
     model. In \code{permutest} and \code{anova} you can set \code{by =
@@ -80,12 +82,13 @@ permutest(x, ...)
   \item{parallel}{Use parallel processing with the given number of
     cores.}
 
-  \item{strata}{An integer vector or factor specifying the strata for
-    permutation. If supplied, observations are permuted only within
-    the specified strata. It is an error to use this when
-    \code{permutations} is a matrix, or a \code{\link[permute]{how}}
-    defines \code{blocks}. This is a legacy argument: it is better to
-    use \code{permutations = how(\dots, blocks)} instead. }
+  \item{strata}{An integer vector or factor identifying the stratum of
+    each observation. Observations are permuted within strata. For new
+    analyses, specify the blocks in \code{\link[permute]{how}} instead.
+    When supplying a permutation matrix, generate permutations within blocks
+    and omit \code{strata}. With \code{by = "contrast"}, it is an
+    error to supply \code{strata} with a matrix or a \code{how} object
+    that specifies blocks or contains stored permutations.}
 
   \item{cutoff}{Only effective with \code{by="axis"} where stops
     permutations after an axis equals or exceeds the \code{cutoff}

@@ -129,6 +129,68 @@ tie.rda <- rda(tie.multi ~ g, data = tie.dat)
 expect_equal(tie.rda$CA$rank, 1L)
 expect_equal(anova(tie.rda, permutations = tie.per)[["Pr(>F)"]][1], 72/720)
 
+### Permuting within groups leaves both means unchanged. A supplied
+### matrix must already respect the restrictions on permutations.
+tie.sc <- ordicontrasts(tie.rda, "g")
+block <- tie.dat$g
+blocked <- how(nperm = 35, blocks = block)
+expect_error(ordicomparisons(tie.rda, "g", permutations = tie.per,
+                             strata = block), pattern = "strata.*matrix")
+expect_error(ordicomparisons(tie.sc, permutations = tie.within,
+                             strata = block), pattern = "strata.*matrix")
+expect_error(anova(tie.rda, by = "contrast", variable = "g",
+                   permutations = tie.per, strata = block), pattern = "strata.*matrix")
+expect_error(ordicomparisons(tie.sc, permutations = blocked, strata = block),
+             pattern = "strata.*blocks")
+expect_error(ordicomparisons(tie.sc, permutations = 35, strata = block[-1]),
+             pattern = "one non-missing value")
+expect_error(ordicomparisons(tie.sc, permutations = how(blocks = c(1:5, NA))),
+             pattern = "one non-missing value")
+unused <- factor(block, levels = LETTERS[1:3])
+restricted <- suppressMessages(list(
+    ordicomparisons(tie.sc, permutations = 35, strata = block),
+    ordicomparisons(tie.sc, permutations = how(nperm = 35), strata = unused),
+    ordicomparisons(tie.sc, permutations = blocked),
+    ordicomparisons(tie.sc, permutations = tie.within)))
+for (result in restricted) {
+    expect_equal(result$N.Perm, 35L)
+    expect_equal(result[["Pr(>F)"]], 1)
+}
+
+### A design may contain a matrix of permutations generated earlier.
+stored <- how(nperm = 35, all.perms = allPerms(6), make = FALSE)
+expect_error(ordicomparisons(tie.sc, permutations = stored, strata = block),
+             pattern = "strata.*stored permutations")
+conflict <- how(nperm = 35, blocks = block, all.perms = allPerms(6), make = FALSE)
+expect_error(ordicomparisons(tie.sc, permutations = conflict),
+             pattern = "between blocks")
+stored <- how(nperm = 35, blocks = block, make = FALSE,
+              all.perms = allPerms(6, control = blocked))
+result <- suppressMessages(ordicomparisons(tie.sc, permutations = stored))
+expect_equal(result[["Pr(>F)"]], 1)
+
+### Zero permutations give the observed statistics without a p-value.
+expect_error(ordicomparisons(tie.sc, permutations = 0.5), pattern = "integer")
+expect_error(ordicomparisons(tie.sc, permutations = how(nperm = -1)),
+             pattern = "non-negative")
+for (design in list(0, how(nperm = 0), tie.per[0, ], how(blocks = 1:6))) {
+    observed <- suppressMessages(ordicomparisons(tie.sc, permutations = design,
+                                                 adjust = "holm"))
+    expect_equal(observed$F, result$F)
+    expect_equal(observed$N.Perm, 0L)
+    expect_identical(observed[["Pr(>F)"]], NA_real_)
+    expect_identical(observed[["Pr(>F).adj"]], NA_real_)
+    expect_true(is.null(attr(observed, "rank.loss")))
+}
+observed.tab <- anova(tie.rda, by = "contrast", variable = "g", permutations = 0)
+expect_equal(observed.tab$F, result$F)
+expect_identical(observed.tab[["Pr(>F)"]], NA_real_)
+expect_match(attr(observed.tab, "heading")[1L], "without permutations")
+complete <- suppressMessages(ordicomparisons(tie.sc,
+    permutations = how(nperm = 0, complete = TRUE)))
+expect_equal(complete$N.Perm, 719L)
+expect_equal(complete[["Pr(>F)"]], 72/720)
+
 ### Pairwise RDA matches an explicit nested parameterization
 mod <- rda(dune ~ Management, data = dune.env)
 cmp <- ordicomparisons(mod, "Management", comparison = "HF - BF = 0",

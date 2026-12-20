@@ -45,9 +45,15 @@ See \code{\link{ordicontrasts}} for details.}
 within which profiles and recipe comparisons are computed.}
 \item{joint}{A single logical value. Use \code{TRUE} to test all
 comparisons together or \code{FALSE} to test each one separately.}
-\item{permutations}{A permutation count, matrix, or control object returned
-by \code{\link[permute]{how}}.}
-\item{strata}{An optional factor or integer vector restricting permutations.}
+\item{permutations}{The number of permutations, a permutation matrix
+or a design specified with \code{\link[permute]{how}}. Each row of a
+matrix must contain each observation index exactly once, using the
+order of observations in the fitted model. Use \code{permutations = 0}
+to calculate the observed statistics without a permutation test.}
+\item{strata}{An optional factor or integer vector with one value per
+observation in the fitted model. Observations are permuted only within
+each stratum. Omit \code{strata} if you supply a matrix or a
+\code{how} object that specifies blocks or contains stored permutations.}
 \item{parallel}{Number of parallel workers or a predefined socket cluster.}
 \item{adjust}{A multiple-testing method accepted by
 \code{\link[stats]{p.adjust}}.}
@@ -159,7 +165,11 @@ mean residual is now the same for A and B. Suppose we move the residuals
 from either site to site 1, matching A plots with A plots and B plots
 with B plots. The treatment difference at site 1 will always be zero.
 To reflect the randomisation used in this experiment, permute plots
-within sites, for example with \code{strata = trial$site}.
+within sites, for example with \code{strata = trial$site}. To reuse
+the same permutations in several analyses, first specify the design
+with \code{design <- how(blocks = trial$site)}. Generate the permutations
+with \code{P <- shuffleSet(nrow(trial), 999, control = design)}.
+Then supply \code{permutations = P} and omit \code{strata}.
 
 The function warns if, after permutation, the effect of interest cannot
 be estimated separately from the other effects in the model. For a
@@ -174,9 +184,11 @@ technical appendix.
 }
 \value{
 A data frame of class \code{"vegan_comparisons"} containing the comparison,
-degrees of freedom, inertia, proportion of total inertia, pseudo-\eqn{F}, and
-permutation p-value. Grouping variables and adjusted p-values are included
-when requested. An unavailable p-value stays \code{NA} after adjustment.
+degrees of freedom, inertia, proportion of total inertia, pseudo-\eqn{F},
+number of permutations (\code{N.Perm}) and permutation p-value.
+Grouping variables and adjusted p-values are included when requested.
+If no permutations were performed, \code{N.Perm} is zero and the
+p-values are \code{NA}. An unavailable p-value stays \code{NA} after adjustment.
 The adjustment counts all requested comparisons.
 
 If the function issues this warning, the \code{rank.loss} attribute

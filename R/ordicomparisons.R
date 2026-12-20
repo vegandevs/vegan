@@ -215,14 +215,9 @@ ordicomparisons.vegan_contrasts <-
     pivot <- Q$pivot[tested] - nz
     triangular <- qr.R(Q)[tested, tested, drop = FALSE]
     basis <- qr.qy(Q, diag(nrow = nrow(Q$qr), ncol = Q$rank))
-    n <- nrow(basis)
-    if (is.matrix(permutations) &&
-        (!is.numeric(permutations) || is.complex(permutations) ||
-         ncol(permutations) != n ||
-         anyNA(permutations) || any(permutations < 1L | permutations > n) ||
-         any(apply(permutations, 1L, anyDuplicated) > 0L)))
-        stop("each row of 'permutations' must contain each observation once")
-    perm <- getPermuteMatrix(permutations, n, strata = strata)
+    perm <- .comparisonPermutations(permutations, nrow(basis), strata)
+    if (!nrow(perm))
+        parallel <- 1
 
     weights <- .comparisonContrastSets(comparison, ids, lev, reference)
     contrasts <- lapply(split(weights, names(weights)), function(z)
@@ -957,6 +952,60 @@ print.vegan_comparisons <- function(x, ...)
     })
 }
 
+.comparisonPermutations <- function(permutations, n, strata)
+{
+    if (is.matrix(permutations)) {
+        if (!is.null(strata))
+            stop("cannot use 'strata' with a permutation matrix. ",
+                 "Generate the permutations within blocks and omit 'strata'.")
+        supplied <- permutations
+        blocks <- NULL
+    } else {
+        if (!inherits(permutations, "how"))
+            permutations <- how(nperm = permutations)
+        nperm <- getNperm(permutations)
+        if (!is.numeric(nperm) || length(nperm) != 1L || !is.finite(nperm) ||
+            nperm < 0 || nperm != floor(nperm))
+            stop("the number of permutations must be a non-negative integer")
+
+        ## Adding blocks cannot restrict permutations already stored by how().
+        supplied <- getAllperms(permutations)
+        blocks <- getBlocks(permutations)
+        if (!is.null(strata)) {
+            if (!is.null(blocks) || !is.null(supplied))
+                stop("omit 'strata' when the permutation design already ",
+                     "specifies blocks or contains stored permutations")
+            blocks <- strata
+        }
+        if (!is.null(blocks)) {
+            if (!is.atomic(blocks) || !is.null(dim(blocks)) ||
+                length(blocks) != n || anyNA(blocks))
+                stop("'strata' or 'blocks' must give one non-missing value ",
+                     "per observation used to fit the model")
+            ## Empty blocks cause problems during complete enumeration.
+            if (is.factor(blocks) && nlevels(blocks) > length(unique(blocks)))
+                setBlocks(permutations) <- droplevels(blocks)
+            else if (!is.null(strata))
+                setBlocks(permutations) <- strata
+        }
+        ## A complete design takes precedence over its requested count.
+        if (nperm == 0 && !getComplete(permutations))
+            return(structure(matrix(integer(), 0L, n), control = permutations))
+    }
+    if (is.matrix(supplied)) {
+        if (!is.numeric(supplied) || ncol(supplied) != n || anyNA(supplied) ||
+            any(supplied < 1L | supplied > n) ||
+            any(apply(supplied, 1L, anyDuplicated) > 0L))
+            stop("each row of 'permutations' must contain each observation once")
+        if (!is.null(blocks)) {
+            id <- as.integer(blocks)
+            if (any(id[supplied] != rep(id, each = nrow(supplied))))
+                stop("stored permutations move observations between blocks")
+        }
+    }
+    getPermuteMatrix(permutations, n)
+}
+
 .comparisonTest <- function(object, basis, triangular, pivot, L, permutations,
                             parallel)
 {
@@ -1012,7 +1061,7 @@ print.vegan_comparisons <- function(x, ...)
     ## permuted design to detect confounding with other effects.
     loss <- c(complete = sum(tst$perm.rank == 0),
               partial = sum(tst$perm.rank > 0 & tst$perm.rank < rank))
-    if (tst$nperm > 0L && loss["complete"] == tst$nperm) {
+    if (!tst$nperm || loss["complete"] == tst$nperm) {
         p <- NA_real_
     } else {
         eps <- sqrt(.Machine$double.eps)
@@ -1072,8 +1121,9 @@ print.vegan_comparisons <- function(x, ...)
                                   do.call(paste, c(unname(values), sep = ", ")), ")")
     }
     rownames(keep) <- make.unique(labels)
-    attr(keep, "heading") <- c("Permutation test for specified comparisons\n",
-                               paste("Model:", c(object$call)))
+    heading <- if (x$N.Perm[1L]) "Permutation test for specified comparisons\n" else
+        "Comparison statistics without permutations\n"
+    attr(keep, "heading") <- c(heading, paste("Model:", c(object$call)))
     attr(keep, "Random.seed") <- attr(x, "Random.seed")
     attr(keep, "control") <- attr(x, "control")
     attr(keep, "rank.loss") <- attr(x, "rank.loss")

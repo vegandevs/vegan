@@ -158,6 +158,10 @@ reproducible. Each has its own null model, which allows the other fitted
 effects while assuming the requested difference is zero. They should
 therefore be regarded as separate tests.
 
+To see the observed statistics without running a permutation test, use
+\code{permutations = 0}. If no permutations are performed, \code{N.Perm}
+is zero and both raw and adjusted $p$-values are \code{NA}.
+
 \section{Pairwise, reference, and other built-in comparisons}
 
 The \code{comparison} argument to \code{ordicomparisons()} selects a
@@ -603,11 +607,16 @@ ordicomparisons(cmod, "Management", comparison = "reference",
             reference = "BF", permutations = perm)
 @
 
-Permutation restrictions can be supplied in any form accepted by
-vegan's permutation tests. A predefined permutation matrix,
-as used throughout this vignette, is particularly useful because it is
-reused for all rows. Alternatively, \code{strata} restricts
-permutations to blocks:
+In the treatment example, we permuted observations within each block.
+We specified the blocks with \code{how(blocks = idat$block)} when we
+used \code{shuffleSet()} to create \code{iper}. To reuse those
+permutations, supply \code{permutations = iper} and omit \code{strata}.
+Also omit \code{strata} when you supply a \code{how()} object that
+already specifies blocks or contains stored permutations.
+
+To generate a fresh set of permutations within the same blocks,
+we can specify the number of permutations and use \code{strata} to
+identify the blocks.
 
 <<strata-example,eval=false>>=
 ordicomparisons(imod, "treatment", comparison = "trt.vs.ctrl",
@@ -869,7 +878,7 @@ For each permutation, the rank of the comparison is the number of
 independent contrasts we can estimate after accounting for the other
 effects. A comparison of rank zero contributes zero inertia. If the
 rank is zero in every permutation, the $p$-value is unavailable.
-Otherwise, with $K$ permutations,
+Otherwise, with $K > 0$ permutations,
 \[
   p=\frac{1+\#\{F^{(b)}\geq F_{obs}\}}{1+K}.
 \]
