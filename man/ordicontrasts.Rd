@@ -71,6 +71,8 @@ With an explicit data frame, variables that have one supplied value are printed 
 \sQuote{Fixed at}; variables that vary are printed under
 \sQuote{Averaged over}. \code{N.reference} is the number of rows used to
 construct a profile, not a sample size for a separate fitted model.
+If a matrix predictor has repeated column names, supply its columns in
+the same order in \code{newdata} as in the original data.
 
 The stable \code{Profile} identifiers make otherwise cumbersome questions
 easy to state. For example, \code{"b2 - b1 = 0"} compares two displayed rows,
@@ -107,6 +109,9 @@ identifier in \code{Profile}, focal-factor value, optional \code{by} values,
 model-matrix representation in \code{profile.matrix}, together with the
 construction metadata used by \code{ordicomparisons}. The profile matrix
 has one row per displayed profile, labelled by its \code{Profile} identifier.
+Its columns follow the order of the constraints in the fitted model.
+Different terms can produce columns with the same name. Use column
+positions to distinguish them when inspecting the matrix.
 }
 \examples{
 data(dune)

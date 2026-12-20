@@ -18,6 +18,57 @@ expect_equal(ucmp$F, coef(summary(ulm))["groupB", "t value"]^2,
              tolerance = 1e-8,
              info = "one-response RDA comparison matches partial F test")
 
+### The indicator for level B of g and the covariate gB have the same
+### column name. Only the indicator changes between A and B.
+set.seed(55)
+dup.dat <- data.frame(g = factor(rep(LETTERS[1:3], 10)), gB = rnorm(30))
+dup.dat$u <- dup.dat$gB
+dup.y <- with(dup.dat, 3 * gB + 2 * (g == "C") + rnorm(30))
+dup.per <- shuffleSet(30, 99)
+dup.ref <- ordicomparisons(rda(dup.y ~ g + u, data = dup.dat), "g", "B - A",
+                          permutations = dup.per)
+dup.t <- coef(summary(lm(dup.y ~ g + u, data = dup.dat)))["gB", "t value"]
+dup.fits <- list(rda(dup.y ~ g + gB, data = dup.dat),
+                 rda(dup.y ~ gB + g, data = dup.dat))
+dup.L <- list(c(1, 0, 0), c(0, 1, 0))
+for (i in seq_along(dup.fits)) {
+    fit <- dup.fits[[i]]
+    profiles <- ordicontrasts(fit, "g")
+    R <- attr(profiles, "profile.matrix")
+    expect_identical(colnames(R), colnames(model.matrix(fit)))
+    expect_equal(unname(R[2, ] - R[1, ]), dup.L[[i]])
+    result <- ordicomparisons(profiles, "B - A", permutations = dup.per)
+    expect_equal(result$F, dup.t^2)
+    expect_equal(result[["Pr(>F)"]], dup.ref[["Pr(>F)"]])
+}
+
+### The same collision can occur in an interaction alone.
+dup.dat$z <- rnorm(30)
+dup.fit <- rda(dup.y ~ z * g + z:gB, data = dup.dat)
+dup.sc <- ordicontrasts(dup.fit, "g", newdata = data.frame(z = 2, gB = 4))
+dup.R <- attr(dup.sc, "profile.matrix")
+expect_equal(unname(dup.R[, colnames(dup.R) == "z:gB"]),
+             cbind(c(0, 2, 0), rep(8, 3)))
+
+### Reorder named columns within a matrix predictor without disturbing
+### repeated names in another term. Reject missing or ambiguous columns.
+dup.dat$M <- cbind(B = rnorm(30), B = rnorm(30), BX = rnorm(30))
+dup.dat$MB <- cbind(Y = rnorm(30), Z = rnorm(30))
+dup.fit <- rda(dup.y ~ g + M + MB, data = dup.dat)
+dup.nd <- data.frame(M = I(cbind(B = 1:2, B = 3:4, BX = 5:6)),
+                     MB = I(cbind(Z = 7:8, Y = 9:10)))
+dup.sc <- ordicontrasts(dup.fit, "g", newdata = dup.nd)
+expect_equal(unname(attr(dup.sc, "profile.matrix")[1, ]),
+             c(0, 0, 1.5, 3.5, 5.5, 9.5, 7.5))
+colnames(dup.nd$M) <- c("B", "BX", "B")
+expect_error(ordicontrasts(dup.fit, "g", newdata = dup.nd),
+             pattern = "cannot match the columns for 'M'")
+### Moving column BX of M to column X of MB leaves all names unchanged.
+dup.nd <- data.frame(M = I(cbind(B = 1:2, B = 3:4)),
+                     MB = I(cbind(X = 5:6, Y = 9:10, Z = 7:8)))
+expect_error(ordicontrasts(dup.fit, "g", newdata = dup.nd),
+             pattern = "number of columns per term")
+
 ### Exact ties must survive a large ratio of fitted to residual inertia.
 ### The two extreme group allocations each occur (3!)^2 times, including
 ### the observed ordering. Every permutation within groups is a tie.

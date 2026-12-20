@@ -522,12 +522,26 @@ print.vegan_comparisons <- function(x, ...)
             }
         }
         mm <- model.matrix(Terms, mf, contrasts.arg = ctr)
-        mm <- mm[, colnames(mm) != "(Intercept)", drop = FALSE]
-        miss <- setdiff(columns, colnames(mm))
-        if (length(miss))
-            stop("could not reconstruct fitted model-matrix columns: ",
-                 paste(miss, collapse = ", "))
-        avg <- .Call(do_profileMeans, mm[, columns, drop = FALSE], w,
+        ## Different terms can produce the same column name, as in g + gB.
+        ## Keep the fitted order and omit the intercept by position.
+        term <- attr(mm, "assign")
+        keep <- which(term > 0L)
+        term <- term[keep]
+        if (!identical(term, object$terminfo$assign))
+            stop("the number of columns per term differs between the ",
+                 "reference data and the fitted model")
+        ## A matrix predictor in newdata can have its columns in a
+        ## different order. Match names only within the affected term.
+        actual <- colnames(mm)[keep]
+        for (j in unique(term[actual != columns])) {
+            k <- which(term == j)
+            pos <- match(columns[k], actual[k])
+            if (anyNA(pos) || anyDuplicated(pos))
+                stop(gettextf("cannot match the columns for '%s' in the reference data to the fitted model",
+                              attr(Terms, "term.labels")[j]))
+            keep[k] <- keep[k[pos]]
+        }
+        avg <- .Call(do_profileMeans, mm[, keep, drop = FALSE], w,
                      PACKAGE = "vegan")
         out[i, ] <- avg[1L, ]
         error[i, ] <- avg[2L, ]

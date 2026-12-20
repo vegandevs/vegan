@@ -753,10 +753,11 @@ averaging settings. Its \code{Profile} column identifies the displayed
 rows, and its \code{profile.matrix} attribute retains their model-matrix
 representation. The \code{comparison.matrices} attribute of the test
 result contains these rows under \code{profiles} and the rows defining
-the tested differences under \code{comparisons}. This information can
-help check an analysis or develop new methods. Most users can specify
-their comparisons through the function arguments without editing these
-matrices.
+the tested differences under \code{comparisons}. When inspecting these
+matrices, remember that column names can repeat. In \code{y ~ g + gB},
+for example, both the indicator for level B of factor \code{g} and the
+numeric predictor \code{gB} can have the name \code{gB}. Use column
+positions to distinguish them.
 
 \appendix
 \section{How the comparison tests are calculated}
