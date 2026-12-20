@@ -99,6 +99,20 @@ tie.cca <- suppressMessages(cca(tie.Y ~ g, data = tie.dat))
 expect_equal(ordicomparisons(tie.cca, "g", permutations = tie.per)[["Pr(>F)"]],
              72/720)
 
+### The residual sum of squares can be tiny relative to the fitted sum
+### of squares in a permutation even when the observed F is small.
+### Swapping the two observations back gives 1.5e16 between groups
+### and 12 within groups, with three residual degrees of freedom.
+tie.dat$x <- rep(-1:1, 2)
+tie.swap <- c(4L, 2:3, 1L, 5:6)
+tie.y <- (1e8 * as.numeric(tie.dat$g) + rep(c(1, -2, 1), 2))[tie.swap]
+tie.partial <- rda(tie.y ~ g + Condition(x), data = tie.dat)
+tie.tab <- anova(tie.partial, by = "contrast", variable = "g",
+                 permutations = rbind(tie.swap, 1:6))
+tie.F <- unname(attr(tie.tab, "F.perm")[, 1])
+expect_equal(tie.F[1], 1.5e16 / (12 / 3), tolerance = 1e-6)
+expect_identical(tie.F[2], tie.tab$F)
+
 ### The first permutation is a tie. The second triples residual inertia
 ### even though its fitted inertia is indistinguishable from the observed.
 tie.dat3 <- data.frame(g = factor(rep(LETTERS[1:3], each = 3)))
@@ -1136,6 +1150,22 @@ denv$hf <- residuals(lm(BF_vs_HF ~ Management_BF_HF, data = denv))
 partial.hf <- rda(dune ~ hf + Condition(Management_BF_HF), data = denv)
 expect_equal(attr(atab, "F.perm")[, 1L],
              drop(permutest(partial.hf, permutations = per)$F.perm))
+## Compare every permutation with an explicit partial model. The latter
+## permutes the response, conditioning variables and CCA weights together.
+hf.per <- rbind(seq_len(nrow(dune)), per, per[1, ])
+for (fun in list(rda, cca, dbrda, capscale)) {
+    hf.w <- if (identical(fun, cca)) rowSums(dune) else rep(1, nrow(dune))
+    denv$hf <- residuals(lm(BF_vs_HF ~ Management_BF_HF + A1, data = denv,
+                            weights = hf.w))
+    hf.fit <- fun(dune ~ Management + Condition(A1), data = denv,
+                  distance = "bray")
+    hf.ref <- fun(dune ~ hf + Condition(Management_BF_HF + A1), data = denv,
+                  distance = "bray")
+    hf.tab <- anova(hf.fit, by = "contrast", variable = "Management",
+                    comparison = "HF - BF", permutations = hf.per)
+    expect_equal(attr(hf.tab, "F.perm")[, 1L],
+                 drop(permutest(hf.ref, permutations = hf.per)$F.perm))
+}
 expect_true(is.null(attr(pw, "F.perm")))
 for (tab in list(atab, atab.adj, atab.grouped, mixed.tab)) {
     stats <- permustats(tab)
@@ -1399,6 +1429,9 @@ for (signed.fit in list(signed.mod, signed.partial, signed.retained)) {
     expect_equal(signed.cmp$R2, 1.2 / sum(diag(signed.G)))
     expect_equal(signed.cmp$F, 1.2, tolerance = 1e-8)
     expect_equal(signed.cmp[["Pr(>F)"]], signed.p)
+    signed.tab <- anova(signed.fit, by = "contrast", variable = "g",
+                        permutations = signed.per)
+    expect_equal(attr(signed.tab, "F.perm")[, 1L], signed.F)
 }
 
 ### capscale uses the positive eigenvalues (1.2 and nine 1s), omitting -0.25

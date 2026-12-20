@@ -305,10 +305,18 @@ SEXP do_getF(SEXP perms, SEXP E, SEXP QR, SEXP QZ,  SEXP effects,
 	      nr, ncols(perms));
     double ev1, ev0, ev;
     int COMPARISON = asLogical(isComparison);
+    int nx = ncols(VECTOR_ELT(QR, 0));
+    int nz = PARTIAL ? ncols(VECTOR_ELT(QZ, 0)) : 0;
+    /* Comparisons use residuals from the reduced model. Permuting
+     * these together with Z and the row weights leaves the residuals
+     * orthogonal to Z. For a single contrast we can keep all three
+     * fixed and apply the inverse permutation to the tested column. */
+    int permuteX = COMPARISON && PARTIAL && !FIRST && nterms == 1 &&
+        nx == nz + 1;
     SEXP ans = PROTECT(allocMatrix(REALSXP, nperm, nterms + 1 + COMPARISON));
     double *rans = REAL(ans);
     memset(rans, 0, nperm * (nterms + 1) * sizeof(double));
-    SEXP Y = PROTECT(duplicate(E));
+    SEXP Y = PROTECT(permuteX ? E : duplicate(E));
     QR = PROTECT(duplicate(QR));
     QZ = PROTECT(duplicate(QZ));
     double *rY = REAL(Y);
@@ -331,64 +339,69 @@ SEXP do_getF(SEXP perms, SEXP E, SEXP QR, SEXP QZ,  SEXP effects,
 	Zqraux = REAL(VECTOR_ELT(QZ, 2));
     }
     
-    double *fitted = (double *) R_alloc(nr * nc, sizeof(double));
-    double *resid = (double *) R_alloc(nr * nc, sizeof(double));
+    double *fitted = NULL, *resid = NULL;
+    if (DISTBASED || FIRST || nterms > 1)
+        fitted = (double *) R_alloc(nr * nc, sizeof(double));
+    if (FIRST || nterms > 1)
+        resid = (double *) R_alloc(nr * nc, sizeof(double));
     /* work array and variables for QR decomposition */
     double *qty = (double *) R_alloc(nr, sizeof(double));
     double dummy[1] = {0.0};
     int info, qrkind, one = 1;
-    /* Weighted methods currently need re-evaluation of QR
-       decomposition (probably changed in the future, but now for the
-       compatibility with the current code). For this we need to
-       reconstruct constraints and conditions. */
-    int nx = ncols(VECTOR_ELT(QR, 0)), nz = 0, *zpivot;
+    /* Reconstruct the constraints and, when needed, the conditions. */
+    int *zpivot;
     double *wperm, *Xorig, *Zorig, *Zperm, *qrwork, *zqrwork, qrtol=1e-7;
     /* want to have weighted Z: set all weights = 1 */
     double *w1 = (double *) R_alloc(nr, sizeof(double));
     for(i = 0; i < nr; i++)
 	w1[i] = 1;
 
-    if (PARTIAL) {
-	    nz = ncols(VECTOR_ELT(QZ, 0));
-	    zpivot = INTEGER(VECTOR_ELT(QZ, 3));
-	    Zorig = (double *) R_alloc(nr * nz, sizeof(double));
-	    memset(Zorig, 0, nr * nz * sizeof(double));
-	    Zperm = (double *) R_alloc(nr * nz, sizeof(double));
-	    qrXw(Zqr, Zqrank, Zqraux, zpivot, Zorig, w1, nr, nz, 0);
-	    zqrwork = (double *) R_alloc(2 * nz, sizeof(double));
-	}
-	wperm = (double *) R_alloc(nr, sizeof(double));
-	Xorig = (double *) R_alloc(nr * nx, sizeof(double));
-	memset(Xorig, 0, nr * nx * sizeof(double));
-	if (WEIGHTED)
-	    qrXw(qr, qrank, qraux, pivot, Xorig, REAL(w), nr, nx, nz);
-	else
-	    qrXw(qr, qrank, qraux, pivot, Xorig, w1, nr, nx, nz);
-	qrwork = (double *) R_alloc(2 * nx, sizeof(double));
+    if (PARTIAL && !permuteX) {
+	zpivot = INTEGER(VECTOR_ELT(QZ, 3));
+	Zorig = (double *) R_alloc(nr * nz, sizeof(double));
+	memset(Zorig, 0, nr * nz * sizeof(double));
+	Zperm = (double *) R_alloc(nr * nz, sizeof(double));
+	qrXw(Zqr, Zqrank, Zqraux, zpivot, Zorig, w1, nr, nz, 0);
+	zqrwork = (double *) R_alloc(2 * nz, sizeof(double));
+    }
+    if (WEIGHTED)
+	wperm = permuteX ? REAL(w) : (double *) R_alloc(nr, sizeof(double));
+    Xorig = (double *) R_alloc(nr * nx, sizeof(double));
+    memset(Xorig, 0, nr * nx * sizeof(double));
+    qrXw(qr, qrank, qraux, pivot, Xorig, WEIGHTED ? REAL(w) : w1, nr, nx, nz);
+    /* qrXw puts the tested column first and leaves the rest zero. */
+    if (permuteX)
+	nx = 1;
+    qrwork = (double *) R_alloc(2 * nx, sizeof(double));
 
     /* distance-based methods need to transpose data */
     double *transY;
     if (DISTBASED)
 	transY = (double *) R_alloc(nr * nr, sizeof(double));
 
-    /* permutation matrix must be duplicated */
-    if (TYPEOF(perms) != INTSXP)
-	perms = coerceVector(perms, INTSXP);
-    SEXP dperms = PROTECT(duplicate(perms));
-    int *iperm = INTEGER(dperms);
-    
-    /* permutations to zero base */
-    for(i = 0; i < nperm * nr; i++)
-	iperm[i]--;
+    /* Convert one permutation at a time to zero-based indices. */
+    perms = PROTECT(coerceVector(perms, INTSXP));
+    const int *iperm = INTEGER(perms);
+    int *idx = (int *) R_alloc(nr, sizeof(int));
 
     /* loop over rows of permutation matrix */
     for (k = 0; k < nperm; k++) {
-	/* Y will be permuted data */
 	for (i = 0; i < nr; i++) {
-	    ki = iperm[k + nperm * i];
+	    ki = iperm[k + (R_xlen_t) nperm * i];
+	    if (ki < 1 || ki > nr)
+		error("invalid permutation index");
+	    idx[i] = ki - 1;
+	}
+	/* Inverse-permute X or permute Y, Z and the weights together. */
+	for (i = 0; i < nr; i++) {
+	    ki = idx[i];
+	    if (permuteX) {
+		qr[ki] = Xorig[i];
+		continue;
+	    }
 	    for(j = 0; j < nc; j++) {
 		if (DISTBASED)    /* shuffle rows & cols symmetrically */
-		    rY[i + nr*j] = REAL(E)[ki + nr * iperm[k + nperm*j]];
+		    rY[i + nr*j] = REAL(E)[ki + nr * idx[j]];
 		else   /* shuffle rows */
 		    rY[i + nr*j] = REAL(E)[ki + nr*j];
 	    }
@@ -401,7 +414,7 @@ SEXP do_getF(SEXP perms, SEXP E, SEXP QR, SEXP QZ,  SEXP effects,
 	}
 
 	/* Partial model: qr.resid(QZ, Y) with LINPACK */
-	if (PARTIAL) {
+	if (PARTIAL && !permuteX) {
 	    /* Re-do QR decomposition with changed weights */
 	    memcpy(Zqr, Zperm, nr * nz * sizeof(double));
 	    /* dqrdc2 is not in R API */
@@ -434,9 +447,10 @@ SEXP do_getF(SEXP perms, SEXP E, SEXP QR, SEXP QZ,  SEXP effects,
 	* models residualize X and need a new QR. */
 
 	if (PARTIAL || WEIGHTED) {
-	    memcpy(qr, Xorig, nr * nx * sizeof(double));
 	    if (WEIGHTED)
-		wcentre(Xorig, qr, wperm, &nr, &nx);
+		wcentre(permuteX ? qr : Xorig, qr, wperm, &nr, &nx);
+	    else if (!permuteX)
+		memcpy(qr, Xorig, nr * nx * sizeof(double));
 	    if (PARTIAL) {
 		qrkind = RESID;
 	        for (i = 0; i < nx; i++) {

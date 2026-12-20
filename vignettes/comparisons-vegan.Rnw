@@ -899,12 +899,17 @@ coordinates corresponding to the positive eigenvalues of $G$.
 
 \subsection{Calculating the permutation p-value}
 
-With \code{model = "reduced"}, \code{permutest.cca()} permutes residuals
-after fitting the conditioning variables and recomputes both inertias.
-For each permutation, the rank of the comparison is the number of
-independent contrasts we can estimate after accounting for the other
-effects. A comparison of rank zero contributes zero inertia. If the
-rank is zero in every permutation, the $p$-value is unavailable.
+With \code{model = "reduced"}, we permute the residuals and predictors of
+the restricted model together, along with the row masses in CCA.
+For \code{dbrda()} and \code{adonis2()}, we permute both rows and columns
+of the residual matrix. When $q=1$ and the restricted model includes
+other effects, we save work by applying the inverse permutation to the
+tested column. For example, if the permutation moves the residual from
+plot 3 to plot 1, we move the value in that column from plot 1 to plot 3.
+
+The rank after each permutation is the number of independent
+contrasts we can still estimate. A comparison of rank zero contributes
+zero inertia. If the rank is always zero, the $p$-value is unavailable.
 Otherwise, with $K > 0$ permutations,
 \[
   p=\frac{1+\#\{F^{(b)}\geq F_{obs}\}}{1+K}.
