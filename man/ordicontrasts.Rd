@@ -62,8 +62,14 @@ pseudo-\eqn{F} statistic.
 The model stores the predictor values for the observations used in the fit,
 after applying \code{subset} and removing rows with missing values.
 Changing the original data frame later does not change those values.
-Refit older models if they lack the predictor values or the information
-needed to match a factor in the formula to its original column.
+The function needs the saved values even when you supply \code{newdata}.
+Refit the model if it lacks these values or the information needed to
+match a factor in the formula to its original column.
+
+If any constraint is redundant after accounting for the other constraints
+and any \code{Condition} terms, the constraint matrix is aliased.
+\code{ordicontrasts} cannot construct profiles for such a model, even
+when the particular difference you want to test is estimable.
 
 Profiles follow the order of the factor levels in the fitted model.
 For example, with \code{relevel(g, "B")} in the formula, the first

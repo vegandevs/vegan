@@ -620,9 +620,8 @@ the centre and scale calculated before applying \code{subset}.
 
 \section{Accounting for other variables and restricting permutations}
 
-Original \code{Condition()} terms are retained in every comparison test.
-Here moisture is partialled out before management comparisons are
-tested in correspondence analysis:
+With \code{Condition(Moisture)}, we account for differences in soil
+moisture in every comparison of management types.
 
 <<cca-condition>>=
 cmod <- cca(dune ~ Management + Condition(Moisture), data = dune.env)
@@ -630,22 +629,18 @@ ordicomparisons(cmod, "Management", comparison = "reference",
             reference = "BF", permutations = perm)
 @
 
-In the treatment example, we permuted observations within each block.
-We specified the blocks with \code{how(blocks = idat$block)} when we
-used \code{shuffleSet()} to create \code{iper}. To reuse those
-permutations, supply \code{permutations = iper} and omit \code{strata}.
-Also omit \code{strata} when you supply a \code{how()} object that
-already specifies blocks or contains stored permutations.
+Neither \code{Condition()} nor \code{by} restricts permutations.
+For example, \code{by = "habitat"} gives separate treatment comparisons
+in grass and heath, but we can still exchange observations between
+habitats.
 
-To generate a fresh set of permutations within the same blocks,
-we can specify the number of permutations and use \code{strata} to
-identify the blocks.
-
-<<strata-example,eval=false>>=
-ordicomparisons(imod, "treatment", comparison = "trt.vs.ctrl",
-            reference = "control", permutations = 99,
-            strata = idat$block)
-@
+Use \code{strata} to restrict permutations to observations in the same
+block. If you supply a permutation matrix, specify the blocks when you
+generate the matrix. For example, we used \code{how(blocks = idat$block)}
+to generate \code{iper}. To reuse it, supply
+\code{permutations = iper} and omit \code{strata}. Also omit
+\code{strata} when you supply a \code{how()} object that specifies
+blocks or contains stored permutations.
 
 The \code{parallel} argument is passed to \code{permutest.cca()}. At
 present, comparisons are processed one after another. If parallel
@@ -706,11 +701,11 @@ requested comparisons and leaves missing $p$-values as \code{NA}.
 
 \section{Comparisons for CCA, distance-based RDA, and PERMANOVA}
 
-The user interface is shared by RDA, CCA, and distance-based RDA. The
-meaning of inertia follows the fitted method: variance for RDA,
-chi-square inertia for CCA, and squared-distance inertia for dbRDA. CCA
-also uses its weighted chi-square geometry in constructing the
-comparison test.
+RDA expresses inertia as variance and CCA uses chi-square inertia.
+Distance-based RDA calculates inertia from squared dissimilarities. Here
+we compare management types using Bray--Curtis dissimilarities.
+The tests concern community composition as a whole. They do not
+estimate changes in the abundance of individual species.
 
 <<dbrda>>=
 dmod <- dbrda(dune ~ Management + A1, data = dune.env,
@@ -719,9 +714,11 @@ ordicomparisons(dmod, "Management", comparison = "reference",
             reference = "BF", permutations = perm)
 @
 
-For PERMANOVA, the default return value of \code{adonis2()} remains its
-ANOVA table. Request \code{return = "model"} when fitting if comparisons
-will be needed afterwards:
+By default, \code{adonis2()} returns an ANOVA table. Use
+\code{return = "model"} to retain the fitted model for comparisons.
+This uses more memory but also lets us extract fitted dissimilarities
+and calculate adjusted $R^2$. For ordination plots or tests of
+individual axes, use \code{dbrda()}.
 
 <<adonis-model>>=
 afit <- adonis2(dune ~ Management + A1, data = dune.env,
@@ -730,24 +727,40 @@ ordicomparisons(afit, "Management", comparison = "trt.vs.ctrl",
             reference = "BF", permutations = perm)
 @
 
+The two tables agree here. When the largest dissimilarity is at least
+4, \code{dbrda()} rescales the distances. For example, with Euclidean
+distances on these 20 sites, \code{dbrda()} would report $1/19$ of the
+inertia from \code{adonis2()}. The scale factor cancels in $R^2$ and
+pseudo-$F$.
+
+Both methods include negative eigenvalues when calculating inertia.
+With non-Euclidean dissimilarities, the inertia for a comparison can
+be negative or exceed the total inertia. In these cases $R^2$ falls
+outside the range from zero to one. \code{capscale()} uses only axes
+with positive eigenvalues. Their sum (\code{RealTotal}) is the
+denominator of $R^2$ for each comparison.
+
+\subsection{Restricting permutations for a retained model}
+
 With \code{return = "model"}, \code{adonis2()} fits the model without
 running a test. Test settings do not carry over. Specify the permutation
 design for each test. To reuse \code{perm} for an overall test, call
 \code{anova(afit, permutations = perm)}.
 
-The retained model uses more memory than the ANOVA table. We can
-extract fitted dissimilarities and calculate adjusted $R^2$ without
-computing ordination axes. For an ordination plot or tests of individual
-axes, fit the model with \code{dbrda()} instead.
+In the treatment experiment, we compare the high treatment with the
+control in each habitat and permute observations within blocks.
 
-Both \code{dbrda()} and \code{adonis2()} include the negative eigenvalues
-from these Bray--Curtis dissimilarities when calculating inertia.
-\code{capscale()} uses only axes with positive eigenvalues. The sum of these
-eigenvalues (\code{RealTotal}) is the denominator of $R^2$ for each comparison.
+<<adonis-blocks>>=
+ifit <- adonis2(iY ~ treatment * habitat, data = idat,
+                method = "bray", return = "model")
+set.seed(314)
+ordicomparisons(ifit, "treatment", comparison = "high - control",
+                by = "habitat", permutations = 99, strata = idat$block)
+@
 
-The comparisons describe differences in community composition across
-management types. They do not estimate changes in the abundance of
-individual species.
+We get one row per habitat because we used \code{by = "habitat"}.
+With \code{strata = idat$block}, \code{free} means that we can exchange
+observations within each block, including between grass and heath.
 
 \section{Requesting comparisons through ANOVA}
 
@@ -784,27 +797,34 @@ These comparisons use the ordinary pseudo-$F$ statistic. The modified-$F$
 option available in \code{adonis2()} and \code{anova.cca()} supports
 overall group tests; it does not yet support these contrast-specific tests.
 
-The following restrictions currently apply:
+Fit the model with a formula and supply the predictors in \code{data}.
+Even when you supply \code{newdata}, \code{ordicontrasts()} needs the
+predictor values saved in the fitted model. Refit the model if these
+are missing.
 
-\begin{itemize}
-  \item exactly one focal factor is named in \code{variable};
-  \item the model must have been fitted with the formula interface and
-    must not contain redundant explanatory variables (an aliased
-    constraint matrix);
-  \item each character string specifies one linear comparison. If it
-    includes an equals sign, the right-hand side must be zero;
-  \item ratios between fitted levels, nonlinear functions,
-    inequalities, equivalence regions, and non-zero null values are not
-    supported;
-  \item factor levels and interaction cells needed for a comparison
-    must be represented well enough in the data to estimate the requested
-    differences;
-  \item separate tests use separate contrast-specific null models, even
-    though they share a permutation matrix.
-\end{itemize}
+The original data frame is needed only for additional columns.
+For example, we fitted \code{imod} without \code{block}. To group by
+block, \code{ordicontrasts()} looks up \code{block} in \code{idat}
+and checks that the fitted rows and predictor values still match.
+With \code{newdata = NULL}, it can also look up a weight column this
+way. If the check fails or the data frame is unavailable, supply the
+extra columns along with the other predictors in \code{newdata}.
 
-The returned object retains information useful for checking an
-analysis. For example:
+If any constraint is redundant after accounting for the other
+constraints and any \code{Condition()} terms, the constraint matrix
+is \emph{aliased}. In that case, \code{ordicontrasts()} cannot construct
+profiles even if the requested difference is estimable. For example,
+if we include \code{A1} twice under different names in the management
+model, we must remove the duplicate before comparing management types.
+
+Name one focal factor in \code{variable}. The data must include enough
+observations of the relevant factor levels and their combinations to
+estimate the requested differences. Each character string specifies
+one linear comparison with a null value of zero. You cannot test
+ratios, other nonlinear functions, inequalities or equivalence regions.
+
+We can inspect the attributes of \code{pw} to check the permutation
+design and the profiles used in the comparisons.
 
 <<attributes>>=
 names(attributes(pw))
@@ -850,13 +870,18 @@ Weights sum to one within each \code{by} group. We apply fitted
 transformations such as \code{poly()} and \code{scale()} before averaging.
 The result can differ from evaluating the model at the predictor means.
 
-Put these rows into $R$. A matrix $A$ specifies comparisons between
-them, giving
+Put these rows into $R$. Each row of $A$ contains the weights for one
+comparison between profiles. Before multiplying by $R$, we divide each
+nonzero row of $A$ by its largest absolute weight to give $\tilde A$.
+The \code{comparisons} component of \code{comparison.matrices}
+stores the resulting rows of $L$, where
 \[
-  L=AR, \qquad H_0:LB=0.
+  L=\tilde A R, \qquad H_0:LB=0.
 \]
-For example, in \code{sc}, \code{"b2 - b1 = 0"} gives the row $(-1,1,0,\ldots)$
-of $A$. The test uses the original observations and response.
+For example, $(-2,1,1,0)$ becomes $(-1,0.5,0.5,0)$. Both rows compare
+the average of the second and third profiles with the first. Rescaling
+leaves the null hypothesis and the test unchanged. The \code{comparison}
+attribute retains the original specification.
 
 In \code{y ~ group:x}, the groups share an intercept. If \code{x}
 averages to zero, the fitted group means coincide whatever the slopes.
@@ -908,12 +933,18 @@ inertia can be tested if the model has residual inertia.
 CCA uses row masses (row totals divided by the
 overall total) to define the projections and uses chi-square inertia.
 These masses are distinct from the averaging weights above.
-For \code{dbrda()} and \code{adonis2()}, inertia is the trace of the
-relevant fitted or residual part of
+
+For \code{dbrda()} and \code{adonis2()}, let $D$ contain the
+dissimilarities after any square-root transformation and additive
+correction. If the largest of these is at least 4, \code{dbrda()}
+divides every entry of $D$ by $\sqrt{n-1}$, where $n$ is the number
+of observations used to fit the model. \code{adonis2()} omits this
+step. Inertia is the trace of the relevant fitted or residual part of
 $G=-\tfrac12 HD^{(2)}H$, where $H$ centres the rows and columns and
-$D^{(2)}$ contains the squared dissimilarities used in fitting.
-For \code{capscale()}, we apply the RDA calculations to the principal
-coordinates corresponding to the positive eigenvalues of $G$.
+$D^{(2)}$ contains the squares of the resulting dissimilarities.
+For \code{capscale()}, any rescaling precedes the additive correction.
+We apply the RDA calculations to the principal coordinates with
+positive eigenvalues.
 
 \subsection{Calculating the permutation p-value}
 

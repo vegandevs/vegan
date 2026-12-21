@@ -45,7 +45,8 @@ balanced grid, \code{"mean"} constructs one mean-or-mode profile (or one per
 Include all predictors in the constraints except the focal factor.
 See \code{\link{ordicontrasts}} for details.}
 \item{by}{Optional names of columns that define groups in the reference
-data. With \code{newdata = "balanced"}, the grid includes all
+data. Grouping does not restrict permutations. With
+\code{newdata = "balanced"}, the grid includes all
 combinations of the grouping factors and fixes each numeric grouping
 variable at its overall mean. See \code{\link{ordicontrasts}} for details.}
 \item{joint}{Use \code{TRUE} to test all comparisons together, including
@@ -57,9 +58,10 @@ matrix must contain each observation index exactly once, using the
 order of observations in the fitted model. Use \code{permutations = 0}
 to calculate the observed statistics without a permutation test.}
 \item{strata}{An optional factor or integer vector with one value per
-observation in the fitted model. Observations are permuted only within
-each stratum. Omit \code{strata} if you supply a matrix or a
-\code{how} object that specifies blocks or contains stored permutations.}
+observation, in the order used to fit the model. Observations are
+permuted only within each stratum. Omit \code{strata} if you supply a
+matrix or a \code{how} object that specifies blocks or contains stored
+permutations.}
 \item{parallel}{Number of parallel workers or a predefined socket cluster.}
 \item{adjust}{A method accepted by \code{\link[stats]{p.adjust}}.
 The adjustment applies to all rows in the result, across all groups
@@ -88,7 +90,9 @@ call do not carry over.
 
 When you supply a fitted model, \code{ordicomparisons} calls
 \code{ordicontrasts} to construct the profiles before testing the
-comparisons. You can also create the profiles yourself to check their
+comparisons. The model must contain the saved predictor values and
+have no aliased constraints. See \code{\link{ordicontrasts}} for
+details. You can also create the profiles yourself to check their
 values and order, especially for interactions.
 
 When you supply a profile table, \code{ordicomparisons} uses those
@@ -181,9 +185,20 @@ additional inertia the comparison explains. It does not test individual
 model coefficients. Equivalent factor codings give the same observed
 and permuted statistics.
 
-Non-Euclidean dissimilarities can give negative eigenvalues. Both
-\code{\link{dbrda}} and \code{\link{adonis2}} include these eigenvalues
-when calculating inertia.
+Both \code{\link{dbrda}} and \code{\link{adonis2}} calculate inertia
+from the dissimilarities after any square-root transformation and
+additive correction. If the largest resulting dissimilarity is at
+least 4, \code{dbrda} divides the dissimilarities by
+\eqn{\sqrt{n-1}}{sqrt(n - 1)}, where \eqn{n} is the number of
+observations in the fit. For the same model and dissimilarities,
+the inertia for each comparison is then
+\eqn{1/(n-1)} times that from \code{adonis2}. The scale factor cancels
+in \code{R2} and pseudo-\eqn{F}.
+
+Both methods include negative eigenvalues when calculating inertia.
+With non-Euclidean dissimilarities, a comparison can have negative
+inertia or more than the total inertia. Its \code{R2} can therefore
+be negative or greater than one.
 
 \code{\link{capscale}} uses only the principal coordinates with positive
 eigenvalues. For a \code{capscale} model, \code{R2} is the inertia
@@ -209,10 +224,13 @@ treatment differences at sites 2 and 3. At each of those sites the
 mean residual is now the same for A and B. Suppose we move the residuals
 from either site to site 1, matching A plots with A plots and B plots
 with B plots. The treatment difference at site 1 will always be zero.
-To reflect the randomisation used in this experiment, permute plots
-within sites, for example with \code{strata = trial$site}. To reuse
-the same permutations in several analyses, first specify the design
-with \code{design <- how(blocks = trial$site)}. Generate the permutations
+
+Use \code{by = "site"} to compare treatments separately at each site.
+Neither \code{by} nor \code{Condition} restricts permutations. To
+reflect the randomisation, use \code{strata = trial$site} to permute
+plots only within sites. To reuse the same permutations in several
+analyses, specify the design with \code{design <- how(blocks = trial$site)}.
+Generate the permutations
 with \code{P <- shuffleSet(nrow(trial), 999, control = design)}.
 Then supply \code{permutations = P} and omit \code{strata}.
 
@@ -229,7 +247,8 @@ technical appendix.
 }
 \value{
 A data frame of class \code{"vegan_comparisons"} containing the comparison,
-degrees of freedom, inertia, proportion of total inertia (\code{R2}), pseudo-\eqn{F},
+degrees of freedom, inertia, the ratio of comparison inertia to total
+inertia (\code{R2}), pseudo-\eqn{F},
 number of permutations (\code{N.Perm}) and permutation p-value.
 Grouping variables and adjusted p-values are included when requested.
 If a grouping variable has the same name as a result column,
@@ -258,8 +277,10 @@ The \code{contrasts} attribute retains the
 its \code{profile.matrix} attribute contains the averaged model-matrix rows.
 The result's \code{comparison.matrices} attribute contains those rows in
 \code{profiles} and the tested comparison matrices in \code{comparisons}.
-The latter use weights scaled to a maximum absolute value of one per
-nonzero comparison.
+Before combining the profiles, the function divides each nonzero row
+of comparison weights by its largest absolute weight. This leaves the
+test unchanged. The \code{comparison} attribute retains the original
+specification.
 Other attributes retain the model, permutation metadata, and diagnostics.
 }
 \examples{
