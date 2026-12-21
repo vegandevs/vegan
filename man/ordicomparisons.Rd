@@ -97,7 +97,12 @@ or pass the fitted model and the new settings to \code{ordicomparisons}.
 Fitted transformation settings are reused when constructing the comparison
 profiles. For example, \code{poly()} uses its fitted polynomial basis and
 \code{scale()} uses its fitted centre and scale, even when \code{newdata}
-contains only one row. See \code{\link{ordicontrasts}} for details.
+contains only one row. With \code{newdata = NULL}, the function applies
+transformations to the observed predictor values before averaging.
+With \code{newdata = "mean"}, it first sets numeric predictors to their
+means. These choices can give different comparisons when the focal factor
+interacts with a nonlinear term. See \code{\link{ordicontrasts}} for
+an example.
 
 Built-in specifications are \code{"pairwise"}, \code{"sequential"}
 (also \code{"consecutive"}), \code{"reference"},

@@ -5720,6 +5720,9 @@ Variable: treatment
 > data(dune)
 > data(dune.env)
 > 
+> ## Use the same permutations for each comparison.
+> set.seed(2718)
+> perm <- shuffleSet(nrow(dune), nset = 99)
 > mod <- rda(dune ~ Management + A1, data = dune.env)
 > sc <- ordicontrasts(mod, "Management")
 > sc
@@ -5735,14 +5738,14 @@ Weights:              equal
       b2         HF          20        FALSE
       b3         NM          20        FALSE
       b4         SF          20        FALSE
-> ordicomparisons(sc, comparison = "b2 - b1 = 0", permutations = 99)
+> ordicomparisons(sc, comparison = "b2 - b1 = 0", permutations = perm)
 Permutation comparisons for constrained ordination
 Variable: Management 
 
    Comparison Df  Inertia         R2        F N.Perm Pr(>F)
-1 b2 - b1 = 0  1 3.811531 0.04530866 1.131558     99    0.3
+1 b2 - b1 = 0  1 3.811531 0.04530866 1.131558     99   0.25
 > 
-> ## Compare management types at the mean observed value of A1
+> ## The additive model gives the same comparison at the mean of A1.
 > mean.sc <- ordicontrasts(mod, "Management", newdata = "mean")
 > mean.sc
 Comparison profiles for constrained ordination
@@ -5758,17 +5761,25 @@ Weights:              equal
       b2         HF           1        FALSE
       b3         NM           1        FALSE
       b4         SF           1        FALSE
-> ordicomparisons(mean.sc, comparison = "b2 - b1 = 0", permutations = 99)
+> ordicomparisons(mean.sc, comparison = "b2 - b1 = 0", permutations = perm)
 Permutation comparisons for constrained ordination
 Variable: Management 
 
    Comparison Df  Inertia         R2        F N.Perm Pr(>F)
-1 b2 - b1 = 0  1 3.811531 0.04530866 1.131558     99   0.26
+1 b2 - b1 = 0  1 3.811531 0.04530866 1.131558     99   0.25
 > 
-> ## Compare pastures and hayfields at the mean thickness of the A1 horizon
+> ## Compare the averages over all sites, then compare at the mean of A1.
+> ## The largest A1 value (11.5) exceeds the range for both land uses.
 > pmod <- rda(dune ~ Use * poly(A1, 2, simple = TRUE), data = dune.env)
 > ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
-+                newdata = "mean", permutations = 99)
++                permutations = perm)
+Permutation comparisons for constrained ordination
+Variable: Use
+
+          Comparison Df  Inertia         R2         F N.Perm Pr(>F)
+1 Pasture - Hayfield  1 3.418384 0.04063522 0.9267398     99   0.53
+> ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
++                newdata = "mean", permutations = perm)
 Permutation comparisons for constrained ordination
 Variable: Use
 

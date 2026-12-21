@@ -86,13 +86,20 @@ With \code{newdata = "balanced"}, the grid includes all combinations
 of the observed levels of the other factors. Each combination receives
 equal weight by default. Numeric variables are fixed at their means.
 Terms such as \code{as.numeric(h)} use the original factor codes.
-With
-\code{newdata = "mean"}, numeric variables are fixed at their arithmetic
-means and other variables at their modes. This gives one representative
-profile, or one profile within each \code{by} group. Tied factor modes are
-resolved using fitted factor-level order; other ties use order of first
-appearance. These comparisons are conditional on the resulting typical
-profile rather than averaged over the observed sample or over factor levels.
+
+With \code{newdata = "mean"}, the function sets numeric variables to
+their arithmetic means and other variables to their modes. If you use
+\code{by}, it calculates these values separately for each group.
+For ties, it chooses the first of the tied values in the fitted factor
+level order, or in order of appearance for other variables.
+
+In the additive model \code{Management + A1}, the effect of \code{A1}
+is the same for every management type and cancels in a comparison.
+In \code{Use * poly(A1, 2)}, each land use has its own quadratic curve.
+With \code{newdata = NULL}, we evaluate each curve at the same set of
+observed \code{A1} values and compare the averages. With
+\code{newdata = "mean"}, we compare the curves at the mean of \code{A1}.
+These comparisons can differ when the curves have different shapes.
 
 If you supply a data frame in \code{newdata}, include all predictors in
 the constraints except the focal factor. For example, to compare levels
@@ -137,10 +144,20 @@ if that gives the model you intended. If you call \code{scale()} or
 \code{poly()} inside your own function, you need to save the settings
 for prediction, usually with a \code{\link[stats]{makepredictcall}} method.
 
-Attributes retain these averaged design rows, the fitted
-model, reference data, weights, grouping, and extrapolation diagnostics.
-The extrapolation flag checks numeric predictors against their ranges in
-the fitted data.
+\code{ordicontrasts} checks each numeric predictor separately against
+its range across all observations used to fit the model. If any reference
+row falls outside a range, the function sets \code{Extrapolated} to
+\code{TRUE} for every profile in that \code{by} group, or for all
+profiles if \code{by} is omitted. For example,
+in \code{dune.env}, \code{A1 = 5} lies within the overall range
+(2.8 to 11.5), so the flag is \code{FALSE} even for management type BF,
+where the observed range is 3.3 to 3.5.
+
+Check how much the predictor ranges overlap across treatments.
+\code{Extrapolated} can be \code{FALSE} even when a combination of
+factor levels was never observed or when predicting at a combination
+of numeric values requires extrapolation.
+
 Because the displayed rows and retained design rows form one object, do not
 edit or subset a profile table before passing it to \code{ordicomparisons};
 reconstruct the desired profiles instead.
@@ -148,9 +165,11 @@ reconstruct the desired profiles instead.
 \value{
 A data frame of class \code{"vegan_contrasts"}. Columns contain the profile
 identifier in \code{Profile}, focal-factor value, optional \code{by} values,
-\code{N.reference}, and an \code{Extrapolated} flag. Attributes retain the
-model-matrix representation in \code{profile.matrix}, together with the
-construction metadata used by \code{ordicomparisons}. The profile matrix
+\code{N.reference}, and an \code{Extrapolated} flag. The
+\code{extrapolation} attribute gives one flag per numeric predictor
+across the whole reference data set. Other attributes retain the fitted
+model, reference data, weights, grouping and the averaged model-matrix
+rows in \code{profile.matrix}. The profile matrix
 has one row per displayed profile, labelled by its \code{Profile} identifier.
 Its columns follow the order of the constraints in the fitted model.
 Different terms can produce columns with the same name. Use column
@@ -160,20 +179,26 @@ positions to distinguish them when inspecting the matrix.
 data(dune)
 data(dune.env)
 
+## Use the same permutations for each comparison.
+set.seed(2718)
+perm <- shuffleSet(nrow(dune), nset = 99)
 mod <- rda(dune ~ Management + A1, data = dune.env)
 sc <- ordicontrasts(mod, "Management")
 sc
-ordicomparisons(sc, comparison = "b2 - b1 = 0", permutations = 99)
+ordicomparisons(sc, comparison = "b2 - b1 = 0", permutations = perm)
 
-## Compare management types at the mean observed value of A1
+## The additive model gives the same comparison at the mean of A1.
 mean.sc <- ordicontrasts(mod, "Management", newdata = "mean")
 mean.sc
-ordicomparisons(mean.sc, comparison = "b2 - b1 = 0", permutations = 99)
+ordicomparisons(mean.sc, comparison = "b2 - b1 = 0", permutations = perm)
 
-## Compare pastures and hayfields at the mean thickness of the A1 horizon
+## Compare the averages over all sites, then compare at the mean of A1.
+## The largest A1 value (11.5) exceeds the range for both land uses.
 pmod <- rda(dune ~ Use * poly(A1, 2, simple = TRUE), data = dune.env)
 ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
-               newdata = "mean", permutations = 99)
+               permutations = perm)
+ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
+               newdata = "mean", permutations = perm)
 
 set.seed(42)
 idat <- expand.grid(treatment = factor(c("control", "low", "high"),
