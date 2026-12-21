@@ -44,8 +44,10 @@ balanced grid, \code{"mean"} constructs one mean-or-mode profile (or one per
 \code{by} group), and a data frame supplies an explicit population or setting.
 Include all predictors in the constraints except the focal factor.
 See \code{\link{ordicontrasts}} for details.}
-\item{by}{Optional names of columns in the reference data defining groups
-within which profiles and recipe comparisons are computed.}
+\item{by}{Optional names of columns that define groups in the reference
+data. With \code{newdata = "balanced"}, the grid includes all
+combinations of the grouping factors and fixes each numeric grouping
+variable at its overall mean. See \code{\link{ordicontrasts}} for details.}
 \item{joint}{Use \code{TRUE} to test all comparisons together, including
 those from different groups or list entries. Use \code{FALSE} to test
 each comparison separately.}
@@ -121,14 +123,16 @@ side must be zero. For a single test of whether BF, HF and NM differ,
 use \code{comparison = c("HF - BF", "NM - BF")} with \code{joint = TRUE}.
 Chained equalities such as \code{"BF = HF = NM"} are not supported.
 
-Alternatively, first construct profiles and use their displayed row
-identifiers, such as \code{"b2 - b1 = 0"}.
-The latter syntax also permits cross-group questions such as a
-difference-in-differences. Enclose names containing spaces or operators,
-numeric labels and reserved words in backticks. Use \code{""} for
-an empty level name.
-Inspect the profile table for the generated identifiers when a fitted factor
-level has a name such as \code{b1}.
+Enclose names containing spaces or operators, numeric labels and
+reserved words in backticks. Use \code{""} for an empty level name.
+
+To compare specific rows, use the identifiers in the \code{Profile}
+column of the table printed by \code{ordicontrasts}. For example,
+\code{"b2 - b1 = 0"} compares the rows labelled \code{b2} and \code{b1}.
+Check the labels first. If the focal factor has a level called
+\code{b1}, that name refers to the level and the first row may be
+labelled \code{.b1}.
+
 Numeric contrast weights must be finite and each row must sum to zero.
 If weights are named, the names must match the quantities being compared.
 Multiplying all weights in a comparison by the same nonzero constant
@@ -140,9 +144,10 @@ instead addresses exactly those rows, even when they belong to different
 groups. The identifiers refer to profile rows, never to encoded model
 coefficients, previously computed comparisons, inertias, or pseudo-\eqn{F}
 statistics.
-List entries are resolved individually, so a single list can contain both
-within-group and explicit profile-row comparisons. The within-group results
-appear first. The profile-row results have missing values in grouping columns.
+Use either factor levels or profile identifiers throughout a character
+vector. To use both in one call, put them in separate list entries.
+The results for comparisons within groups appear first. Comparisons
+by profile identifier have missing values in the grouping columns.
 
 By default, the table has one row for each requested comparison.
 For example, in the additive model \code{y ~ treatment + site},

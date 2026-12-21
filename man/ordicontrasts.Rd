@@ -5,10 +5,9 @@
 \alias{print.vegan_contrasts}
 \title{Construct Reference Profiles for Ordination Contrasts}
 \description{
-Construct adjusted factor-level profiles from which ordination contrasts
-are formed, optionally within groups. The displayed rows are labelled \code{b1},
-\code{b2}, and so on, and can be used directly in \code{ordicomparisons}
-expressions.
+Construct adjusted profiles for each level of a factor, optionally
+within groups. Use the identifiers in the \code{Profile} column to
+compare specific rows with \code{ordicomparisons}.
 }
 \usage{
 ordicontrasts(object, ...)
@@ -30,8 +29,9 @@ The default uses the fitted analysis data. Character value \code{"balanced"}
 constructs a balanced reference grid, \code{"mean"} constructs a mean-or-mode
 reference profile, and a data frame supplies an explicit population or
 setting.}
-\item{by}{Optional names of columns in the reference data defining groups
-within which profiles are averaged.}
+\item{by}{Optional names of columns in the reference data. The function
+constructs profiles separately for each combination of values in these
+columns. The choice of \code{newdata} determines which groups occur.}
 \item{wts}{Optional finite, non-negative averaging weights, or the name of
 a numeric weight column in \code{newdata}. At least one weight in each
 group must be positive.}
@@ -82,14 +82,23 @@ used, averaging is performed separately within each displayed group. A
 variable shown in a \code{by} column therefore does not also appear under
 \sQuote{Averaged over}.
 
-With \code{newdata = "balanced"}, the grid includes all combinations
-of the observed levels of the other factors. Each combination receives
-equal weight by default. Numeric variables are fixed at their means.
-Terms such as \code{as.numeric(h)} use the original factor codes.
+With \code{newdata = "balanced"}, the function constructs one grid
+before dividing it into groups. The grid includes all combinations of
+the observed levels of the other factors, including those named in
+\code{by}. Some combinations may never have occurred in the fitted
+data. Each combination receives equal weight by default. Terms such as
+\code{as.numeric(h)} use the original factor codes.
 
-With \code{newdata = "mean"}, the function sets numeric variables to
-their arithmetic means and other variables to their modes. If you use
-\code{by}, it calculates these values separately for each group.
+The balanced grid fixes each numeric variable at its overall mean,
+even if you name it in \code{by}. For example, if the numbers 1 to 4
+occur equally often in \code{block}, \code{by = "block"} gives one
+group at 2.5. To keep the four blocks separate on a balanced grid,
+use a factor for \code{block}.
+
+With \code{newdata = "mean"}, the function keeps the same groups as
+with \code{newdata = NULL}. Within each group it sets the remaining
+numeric variables to their arithmetic means and other variables to
+their modes.
 For ties, it chooses the first of the tied values in the fitted factor
 level order, or in order of appearance for other variables.
 
@@ -105,13 +114,15 @@ If you supply a data frame in \code{newdata}, include all predictors in
 the constraints except the focal factor. For example, to compare levels
 of \code{g} in \code{y ~ g * scale(x) + Condition(z)}, supply \code{x}
 on its original scale. You can omit \code{z} unless you use it for
-grouping or weighting.
+grouping or weighting. Include any columns you name in \code{by} or
+\code{wts}. Only groups present in that data frame appear in the result.
 
-You can include additional columns for \code{by} and \code{wts}. With
-\code{newdata = NULL}, the function looks up these additional columns
-in the original data frame and checks that the fitted rows and predictor
-values still match. If it cannot verify the match, supply the predictors
-and additional columns together in \code{newdata}.
+With \code{NULL}, \code{"mean"} or \code{"balanced"}, you can group
+by a variable that was not in the model. \code{ordicontrasts} looks
+it up in the original data frame and checks that the fitted rows and
+predictor values still match. With \code{newdata = NULL} it can also
+look up a weight column in the same way. If the check fails, supply
+the predictors and additional columns together in \code{newdata}.
 
 With an explicit data frame, variables that have one supplied value are printed under
 \sQuote{Fixed at}; variables that vary are printed under
@@ -120,12 +131,16 @@ construct a profile, not a sample size for a separate fitted model.
 If a matrix predictor has repeated column names, supply its columns in
 the same order in \code{newdata} as in the original data.
 
-The stable \code{Profile} identifiers make otherwise cumbersome questions
-easy to state. For example, \code{"b2 - b1 = 0"} compares two displayed rows,
-and \code{"(b6 - b4) - (b3 - b1) = 0"} compares two simple effects across
-groups. Identifiers that coincide with a fitted level of the focal factor
-receive a leading dot and, if needed, a numeric suffix. Inspect the profile
-table before writing a cross-group expression.
+Use the identifiers in the \code{Profile} column to refer to specific
+rows, even across groups. For example, in \code{isc} below,
+\code{"(b6 - b4) - (b3 - b1) = 0"} compares the effect of the high
+treatment relative to the control in heath with its effect in grass.
+
+Check the identifiers before writing a comparison. Level names of
+the focal factor take precedence. If a level is called \code{b1},
+the first profile is labelled \code{.b1}. If \code{.b1} is also a
+level name, the function adds a numeric suffix to make the identifier
+unique.
 
 The method reconstructs the model matrix with the fitted factor levels
 and contrast coding. It uses the centre and scale from \code{scale()}

@@ -4,8 +4,8 @@
 
 * `ordicontrasts` constructs and displays the fitted factor-level profiles
   underlying comparisons, including their reference population, averaging,
-  fixed values, grouping, and extrapolation status. Stable `b1`, `b2`, ...
-  identifiers allow comparisons to refer directly to displayed rows.
+  fixed values, grouping, and extrapolation status. Use the identifiers
+  in the `Profile` column to compare specific rows.
   Profiles can use the predictor values saved when fitting the model, a
   balanced grid, a mean-or-mode profile, or an explicit data frame.
   Refit older models that did not save the predictors.

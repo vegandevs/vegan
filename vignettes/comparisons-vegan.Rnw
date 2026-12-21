@@ -124,7 +124,7 @@ sc <- ordicontrasts(mod, "Management")
 sc
 @
 
-The labels \code{b1}, \code{b2}, and so on identify the profiles.
+In the \code{Profile} column, \code{b1} identifies BF and \code{b2} identifies HF.
 \code{Averaged over: A1} means that we use the same 20 observed values
 of \code{A1} for each management type. For example, we compare HF and
 BF by averaging the predictions for each over all 20 sites and taking
@@ -291,10 +291,10 @@ ordicomparisons(mod, "Management", comparison = clist,
 
 \section{Comparing rows of the contrast table}
 
-The \code{Profile} column gives each row a short name: \code{b1},
-\code{b2}, and so on always refer to rows of that table. In \code{sc},
-the first two rows are BF and HF, so the following is the same question
-as \code{"HF - BF = 0"}:
+Use the identifiers in the \code{Profile} column. If a factor level is
+called \code{b1}, then \code{b1} refers to that level and the first row
+may be labelled \code{.b1}. In \code{sc}, \code{"b2 - b1 = 0"} compares
+HF with BF.
 
 <<profile-pair>>=
 ordicomparisons(sc, comparison = "b2 - b1 = 0",
@@ -433,9 +433,8 @@ would be the same in both habitats. With \code{by = "habitat"}, we
 would get two rows for the same test. Both rows would count when
 adjusting $p$-values. Omit \code{by} to report the comparison once.
 
-More than one variable may be named in \code{by}; each observed
-combination becomes a group. Other model variables that vary within
-those groups are still listed under \code{Averaged over}.
+You can name several columns in \code{by}. Each combination of their
+values in the reference data defines a group.
 
 To compare both treatments with the control in heath alone, we supply
 one row of \code{newdata} and keep the fitted factor levels.
@@ -453,9 +452,9 @@ To change the reference data, groups or weights, call
 settings to \code{ordicomparisons()}. With several rows in \code{newdata},
 use \code{by} to average within groups.
 
-The profile identifiers can select simple effects directly. From the
-printed table, high--control is \code{b3 - b1} in grass and
-\code{b6 - b4} in heath:
+We can also specify the two simple effects using the \code{Profile}
+column of \code{isc}. The difference between high and control is
+\code{b3 - b1} in grass and \code{b6 - b4} in heath.
 
 <<two-simple-effects>>=
 ordicomparisons(isc,
@@ -464,7 +463,7 @@ ordicomparisons(isc,
             permutations = iper)
 @
 
-They can also be combined into a difference-in-differences test:
+We can now test whether the high treatment has the same effect in both habitats.
 
 <<difference-in-differences>>=
 ordicomparisons(isc,
@@ -472,14 +471,11 @@ ordicomparisons(isc,
             permutations = iper)
 @
 
-The \code{b} indices cover all profile rows in their printed order.
-Always inspect that table before writing an expression that crosses
-groups.
-
-If we include \code{"high - control"} and the difference-in-differences
-expression in a list, we get three tests in one call. Holm's method
-would adjust all three $p$-values together. A joint test would still
-have two degrees of freedom because the third comparison is the
+Use separate list entries to combine level names and profile identifiers
+in one call. For example, putting \code{"high - control"} and the
+difference-in-differences expression in a list gives three tests.
+Holm's method would adjust all three $p$-values together. A joint test
+would have two degrees of freedom because the third comparison is the
 difference between the first two.
 
 The same approach extends to interactions among three or more variables:
@@ -514,10 +510,7 @@ Option & Categorical variables & Numeric variables \\
 With \code{NULL}, we average over the observations used to fit the model.
 The model saves their predictor values, so editing the original data
 frame later does not change this average. Refit older models that did
-not save these values. The \code{"balanced"} option gives equal weight
-to every combination of the other factor levels present in the fitted
-data and holds numeric predictors at their means. Some combinations
-may therefore occur in the grid even if we never observed them together.
+not save these values.
 
 If you supply a data frame in \code{newdata}, include all the predictors
 in the constraints except the factor being compared. For example, to
@@ -536,12 +529,10 @@ ordicomparisons(mean.sc, comparison = "b3 - b1 = 0",
             permutations = iper)
 @
 
-With \code{by}, means and modes are calculated separately within
-each group. If factor levels are tied for the mode, the first tied level
-in the fitted factor-level order is used.
+With \code{"mean"}, we calculate means and modes within each observed
+group. For ties, we use the first tied level in the fitted factor's level order.
 
-The balanced grid instead gives grass and heath equal weight.
-Printing the profiles shows the population used:
+The balanced grid gives grass and heath equal weight.
 
 <<balanced-grid>>=
 balanced.sc <- ordicontrasts(imod, "treatment", newdata = "balanced")
@@ -550,18 +541,22 @@ ordicomparisons(balanced.sc, comparison = "b3 - b1 = 0",
             permutations = iper)
 @
 
-\medskip
+With \code{by = c("block", "habitat")}, both \code{NULL} and
+\code{"mean"} give the 14 groups we observed. With \code{"balanced"},
+we group the rows of the full grid. This gives 16 groups, including
+heath in blocks 7 and 8, where we sampled only grass.
 
-Use \code{wts} when rows should contribute unequally. Supply finite,
-non-negative numbers or name a numeric column in \code{newdata}.
-Weights are normalised within each \code{by} group, and each group
-needs at least one positive weight. In this artificial
-example, heath observations receive twice the averaging weight of grass
-observations:
+The balanced grid fixes numeric variables at their overall means.
+If \code{block} were numeric, \code{by = "block"} would give just one
+group at 4.07. Using a factor keeps the blocks separate.
+
+For \code{wts}, supply finite, non-negative weights or name a weight
+column in \code{newdata}. Each group needs at least one positive weight
+because we normalise weights within groups. Here we use the 14 observed
+combinations and give each heath site twice the weight of each grass site.
 
 <<weighted>>=
-ipop <- idat[!duplicated(idat[c("block", "habitat")]),
-             c("block", "habitat")]
+ipop <- unique(idat[c("block", "habitat")])
 ipop$sampling_weight <- ifelse(ipop$habitat == "heath", 2, 1)
 weighted.sc <- ordicontrasts(imod, "treatment", newdata = ipop,
                                wts = "sampling_weight")
@@ -860,7 +855,7 @@ them, giving
 \[
   L=AR, \qquad H_0:LB=0.
 \]
-For example, \code{"b2 - b1 = 0"} gives the row $(-1,1,0,\ldots)$
+For example, in \code{sc}, \code{"b2 - b1 = 0"} gives the row $(-1,1,0,\ldots)$
 of $A$. The test uses the original observations and response.
 
 In \code{y ~ group:x}, the groups share an intercept. If \code{x}
