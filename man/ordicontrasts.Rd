@@ -200,37 +200,48 @@ positions to distinguish them when inspecting the matrix.
 data(dune)
 data(dune.env)
 
-## Use the same permutations for each comparison.
+## Reuse the same 99 permutations for all comparisons of the dune data.
 set.seed(2718)
 perm <- shuffleSet(nrow(dune), nset = 99)
+## Fit an RDA with management type and A1 horizon thickness.
 mod <- rda(dune ~ Management + A1, data = dune.env)
+## For each management type, average predictions over all 20 sites.
 sc <- ordicontrasts(mod, "Management")
 sc
+## Compare hobby farming (b2) with biological farming (b1).
 ordicomparisons(sc, comparison = "b2 - b1 = 0", permutations = perm)
 
-## The additive model gives the same comparison at the mean of A1.
+## Set A1 to its mean (4.85) for all four management types.
 mean.sc <- ordicontrasts(mod, "Management", newdata = "mean")
 mean.sc
+## HF and BF share the same slope for A1, so the test is unchanged.
 ordicomparisons(mean.sc, comparison = "b2 - b1 = 0", permutations = perm)
 
-## Compare the averages over all sites, then compare at the mean of A1.
-## The largest A1 value (11.5) exceeds the range for both land uses.
+## Fit a quadratic response to A1 for each land use.
 pmod <- rda(dune ~ Use * poly(A1, 2, simple = TRUE), data = dune.env)
+## Compare averages over all sites, extrapolating at A1 = 11.5.
 ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
                permutations = perm)
+## Compare pastures and hayfields at the mean A1 thickness instead.
 ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
                newdata = "mean", permutations = perm)
 
 set.seed(42)
+## Set up three replicate plots per treatment in each habitat.
 idat <- expand.grid(treatment = factor(c("control", "low", "high"),
                                       levels = c("control", "low", "high")),
                     habitat = factor(c("grass", "heath")), replicate = 1:3)
+## Simulate counts of four species on each plot.
 iY <- matrix(rpois(nrow(idat) * 4, 5), ncol = 4)
+## Allow treatment effects to differ between grass and heath.
 imod <- rda(iY ~ treatment * habitat, data = idat)
+## Construct a profile for each treatment in each habitat.
 isc <- ordicontrasts(imod, "treatment", by = "habitat")
 isc
+## Compare all three pairs of treatments separately in each habitat.
 ordicomparisons(isc, comparison = "pairwise", permutations = 99)
 
+## Construct treatment profiles for heath alone.
 fixed <- ordicontrasts(imod, "treatment", newdata = data.frame(
     habitat = factor("heath", levels = levels(idat$habitat))))
 fixed

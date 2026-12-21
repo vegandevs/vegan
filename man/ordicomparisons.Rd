@@ -286,29 +286,42 @@ Other attributes retain the model, permutation metadata, and diagnostics.
 \examples{
 data(dune)
 data(dune.env)
+
+## Fit an RDA with management type and A1 horizon thickness.
 mod <- rda(dune ~ Management + A1, data = dune.env)
 
+## Compare all six pairs of management types.
 ordicomparisons(mod, "Management", permutations = 99)
+## Compare HF, NM and SF with BF, the default control.
 ordicomparisons(mod, "Management", comparison = "trt.vs.ctrl",
             permutations = 99)
+## Compare HF with BF, then compare the average of NM and SF with BF.
 ordicomparisons(mod, "Management",
             comparison = c("HF - BF = 0", "(NM + SF) / 2 - BF = 0"),
             permutations = 99)
 
+## Check the profile identifier for each management type.
 sc <- ordicontrasts(mod, "Management")
 sc
+## Compare HF (b2) with BF (b1) again using 99 new permutations.
 ordicomparisons(sc, comparison = "b2 - b1 = 0", permutations = 99)
+## Give NM (b3) and SF (b4) equal weight in the comparison with BF.
 ordicomparisons(sc, comparison = "(b3 + b4) / 2 - b1 = 0",
             permutations = 99)
 
 set.seed(42)
+## Set up three replicate plots per treatment in each habitat.
 idat <- expand.grid(treatment = factor(c("control", "low", "high"),
                                       levels = c("control", "low", "high")),
                     habitat = factor(c("grass", "heath")), replicate = 1:3)
+## Simulate counts of four species on each plot.
 iY <- matrix(rpois(nrow(idat) * 4, 5), ncol = 4)
+## Allow treatment effects to differ between grass and heath.
 imod <- rda(iY ~ treatment * habitat, data = idat)
+## Construct a profile for each treatment in each habitat.
 isc <- ordicontrasts(imod, "treatment", by = "habitat")
 isc
+## Compare all three pairs of treatments separately in each habitat.
 ordicomparisons(isc, comparison = "pairwise", permutations = 99)
 }
 \seealso{\code{\link{ordicontrasts}}, \code{\link{anova.cca}},
