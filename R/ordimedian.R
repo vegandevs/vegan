@@ -22,8 +22,9 @@
             norm <- sqrt(sum(g^2))
             weight <- sum(w[at.x], na.rm = TRUE)
             if (norm <= weight)
-                return(0 * g)
-            g <- (1 - weight / norm) * g
+                g <- numeric(length(g))
+            else
+                g <- (1 - weight / norm) * g
         }
         g
     }
@@ -42,8 +43,7 @@
             medians[i, ] <- start
             if (span > 0) {
                 fit <- optim(numeric(ncol(X)), fn = medfun, gr = dmedfun,
-                             w = wgr, ord = X / span, method = "BFGS",
-                             control = list(reltol = .Machine$double.eps))
+                             w = wgr, ord = X / span, method = "BFGS")
                 medians[i, ] <- start + span * fit$par
             }
         }
