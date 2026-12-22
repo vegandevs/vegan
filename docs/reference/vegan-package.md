@@ -46,28 +46,31 @@ ord <- metaMDS(varespec)
 #> Square root transformation
 #> Wisconsin double standardization
 #> Run 0 stress 0.1843196 
-#> Run 1 stress 0.2498253 
-#> Run 2 stress 0.2085949 
-#> Run 3 stress 0.2221327 
-#> Run 4 stress 0.1962451 
-#> Run 5 stress 0.1974408 
-#> Run 6 stress 0.1948413 
-#> Run 7 stress 0.2143613 
-#> Run 8 stress 0.2032569 
-#> Run 9 stress 0.2382234 
-#> Run 10 stress 0.18584 
-#> Run 11 stress 0.198558 
-#> Run 12 stress 0.1825658 
+#> Run 1 stress 0.195049 
+#> Run 2 stress 0.1974419 
+#> Run 3 stress 0.2338465 
+#> Run 4 stress 0.1948413 
+#> Run 5 stress 0.208595 
+#> Run 6 stress 0.1843196 
 #> ... New best solution
-#> ... Procrustes: rmse 0.04162837  max resid 0.1518149 
-#> Run 13 stress 0.1985584 
-#> Run 14 stress 0.1969805 
-#> Run 15 stress 0.2048307 
-#> Run 16 stress 0.1955837 
-#> Run 17 stress 0.2075787 
-#> Run 18 stress 0.248631 
-#> Run 19 stress 0.2397793 
-#> Run 20 stress 0.2204286 
+#> ... Procrustes: rmse 1.494796e-05  max resid 5.875669e-05 
+#> ... Similar to previous best
+#> Run 7 stress 0.1974419 
+#> Run 8 stress 0.210541 
+#> Run 9 stress 0.2296863 
+#> Run 10 stress 0.2265716 
+#> Run 11 stress 0.2094754 
+#> Run 12 stress 0.1955836 
+#> Run 13 stress 0.2459514 
+#> Run 14 stress 0.1825658 
+#> ... New best solution
+#> ... Procrustes: rmse 0.04161538  max resid 0.1517569 
+#> Run 15 stress 0.18584 
+#> Run 16 stress 0.2390982 
+#> Run 17 stress 0.2215721 
+#> Run 18 stress 0.195049 
+#> Run 19 stress 0.18458 
+#> Run 20 stress 0.2079056 
 #> *** Best solution was not repeated -- monoMDS stopping criteria:
 #>     20: stress ratio > sratmax
 plot(ord, optimize = TRUE, type = "t")
@@ -78,20 +81,20 @@ ef
 #> ***VECTORS
 #> 
 #>             NMDS1    NMDS2     r2 Pr(>r)    
-#> N        -0.05728 -0.99836 0.2536  0.047 *  
-#> P         0.61969  0.78484 0.1938  0.108    
-#> K         0.76642  0.64234 0.1809  0.114    
-#> Ca        0.68516  0.72839 0.4119  0.006 ** 
-#> Mg        0.63249  0.77457 0.4270  0.003 ** 
-#> S         0.19134  0.98152 0.1752  0.123    
-#> Al       -0.87162  0.49019 0.5269  0.004 ** 
-#> Fe       -0.93604  0.35189 0.4450  0.004 ** 
+#> N        -0.05730 -0.99836 0.2536  0.046 *  
+#> P         0.61971  0.78483 0.1938  0.099 .  
+#> K         0.76644  0.64231 0.1809  0.122    
+#> Ca        0.68518  0.72837 0.4119  0.007 ** 
+#> Mg        0.63251  0.77455 0.4270  0.003 ** 
+#> S         0.19137  0.98152 0.1752  0.138    
+#> Al       -0.87161  0.49021 0.5269  0.002 ** 
+#> Fe       -0.93603  0.35193 0.4450  0.002 ** 
 #> Mn        0.79871 -0.60172 0.5231  0.001 ***
-#> Zn        0.61754  0.78654 0.1879  0.107    
-#> Mo       -0.90308  0.42948 0.0609  0.507    
-#> Baresoil  0.92491 -0.38018 0.2508  0.045 *  
-#> Humdepth  0.93284 -0.36029 0.5200  0.001 ***
-#> pH       -0.64800  0.76164 0.2308  0.064 .  
+#> Zn        0.61755  0.78653 0.1879  0.110    
+#> Mo       -0.90307  0.42949 0.0609  0.525    
+#> Baresoil  0.92490 -0.38022 0.2508  0.049 *  
+#> Humdepth  0.93283 -0.36031 0.5200  0.003 ** 
+#> pH       -0.64799  0.76165 0.2308  0.065 .  
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> Permutation: free
@@ -162,45 +165,45 @@ mod <- ordistep(mod0, scope=formula(mod1))
 #> Start: dune ~ 1 
 #> 
 #>              Df    AIC      F Pr(>F)   
-#> + Management  3 87.082 2.8400  0.005 **
 #> + Moisture    3 87.707 2.5883  0.005 **
-#> + Manure      4 89.232 1.9539  0.010 **
-#> + A1          1 89.591 1.9217  0.050 * 
-#> + Use         2 91.032 1.1741  0.335   
+#> + Manure      4 89.232 1.9539  0.005 **
+#> + Management  3 87.082 2.8400  0.010 **
+#> + A1          1 89.591 1.9217  0.030 * 
+#> + Use         2 91.032 1.1741  0.250   
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
-#> Step: dune ~ Management 
+#> Step: dune ~ Moisture 
 #> 
-#>              Df   AIC    F Pr(>F)   
-#> - Management  3 89.62 2.84  0.005 **
+#>            Df   AIC      F Pr(>F)   
+#> - Moisture  3 89.62 2.5883  0.005 **
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
-#> 
-#>            Df    AIC      F Pr(>F)  
-#> + Moisture  3 85.567 1.9764  0.015 *
-#> + Manure    3 87.517 1.3902  0.140  
-#> + A1        1 87.424 1.2965  0.175  
-#> + Use       2 88.284 1.0510  0.395  
-#> ---
-#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
-#> 
-#> Step: dune ~ Management + Moisture 
 #> 
 #>              Df    AIC      F Pr(>F)   
-#> - Moisture    3 87.082 1.9764  0.005 **
-#> - Management  3 87.707 2.1769  0.005 **
+#> + Management  3 85.567 2.1769  0.010 **
+#> + Manure      4 86.060 1.8598  0.015 * 
+#> + Use         2 88.003 1.4245  0.145   
+#> + A1          1 88.886 0.6286  0.750   
+#> ---
+#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+#> 
+#> Step: dune ~ Moisture + Management 
+#> 
+#>              Df    AIC      F Pr(>F)  
+#> - Moisture    3 87.082 1.9764  0.025 *
+#> - Management  3 87.707 2.1769  0.015 *
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #>          Df    AIC      F Pr(>F)
-#> + Manure  3 85.762 1.1225   0.33
-#> + A1      1 86.220 0.8359   0.62
-#> + Use     2 86.842 0.8027   0.74
+#> + Manure  3 85.762 1.1225  0.310
+#> + A1      1 86.220 0.8359  0.605
+#> + Use     2 86.842 0.8027  0.665
 #> 
 mod
 #> 
-#> Call: rda(formula = dune ~ Management + Moisture, data = dune.env)
+#> Call: rda(formula = dune ~ Moisture + Management, data = dune.env)
 #> 
 #>               Inertia Proportion Rank
 #> Total         84.1237     1.0000     
@@ -225,7 +228,7 @@ anova(mod)
 #> Permutation: free
 #> Number of permutations: 999
 #> 
-#> Model: rda(formula = dune ~ Management + Moisture, data = dune.env)
+#> Model: rda(formula = dune ~ Moisture + Management, data = dune.env)
 #>          Df Variance      F Pr(>F)    
 #> Model     6   46.425 2.6682  0.001 ***
 #> Residual 13   37.699                  
@@ -239,10 +242,10 @@ anova(mod, by = "margin")
 #> Permutation: free
 #> Number of permutations: 999
 #> 
-#> Model: rda(formula = dune ~ Management + Moisture, data = dune.env)
+#> Model: rda(formula = dune ~ Moisture + Management, data = dune.env)
 #>            Df Variance      F Pr(>F)   
+#> Moisture    3   17.194 1.9764  0.005 **
 #> Management  3   18.938 2.1769  0.005 **
-#> Moisture    3   17.194 1.9764  0.007 **
 #> Residual   13   37.699                 
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
@@ -282,11 +285,11 @@ adonis2(dune ~ ., dune.env, by = "margin")
 #> 
 #> adonis2(formula = dune ~ ., data = dune.env, by = "margin")
 #>            Df SumOfSqs      R2      F Pr(>F)
-#> A1          1   0.1283 0.02983 0.9231  0.465
-#> Moisture    3   0.6596 0.15343 1.5826  0.120
-#> Management  2   0.1959 0.04556 0.7050  0.728
-#> Use         2   0.1305 0.03036 0.4697  0.917
-#> Manure      3   0.4208 0.09787 1.0096  0.448
+#> A1          1   0.1283 0.02983 0.9231  0.468
+#> Moisture    3   0.6596 0.15343 1.5826  0.124
+#> Management  2   0.1959 0.04556 0.7050  0.745
+#> Use         2   0.1305 0.03036 0.4697  0.913
+#> Manure      3   0.4208 0.09787 1.0096  0.493
 #> Residual    7   0.9725 0.22621              
 #> Total      19   4.2990 1.00000              
 adonis2(dune ~ Management + Moisture, dune.env, by = "term")
@@ -298,7 +301,7 @@ adonis2(dune ~ Management + Moisture, dune.env, by = "term")
 #> adonis2(formula = dune ~ Management + Moisture, data = dune.env, by = "term")
 #>            Df SumOfSqs      R2      F Pr(>F)    
 #> Management  3   1.4686 0.34161 3.7907  0.001 ***
-#> Moisture    3   1.1516 0.26788 2.9726  0.002 ** 
+#> Moisture    3   1.1516 0.26788 2.9726  0.001 ***
 #> Residual   13   1.6788 0.39051                  
 #> Total      19   4.2990 1.00000                  
 #> ---

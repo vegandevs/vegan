@@ -142,19 +142,19 @@ update(mod, simulate(mod) ~  .)
 #> Call: rda(formula = simulate(mod) ~ Moisture + Management, data = dune.env)
 #> 
 #>               Inertia Proportion Rank
-#> Total         85.2422     1.0000     
-#> Constrained   61.2143     0.7181    6
-#> Unconstrained 24.0278     0.2819   13
+#> Total         78.6383     1.0000     
+#> Constrained   54.6792     0.6953    6
+#> Unconstrained 23.9590     0.3047   13
 #> 
 #> Inertia is variance
 #> 
 #> Eigenvalues for constrained axes:
 #>   RDA1   RDA2   RDA3   RDA4   RDA5   RDA6 
-#> 25.177 16.877  7.523  5.592  3.576  2.470 
+#> 22.656 13.071  7.912  5.837  2.799  2.404 
 #> 
 #> Eigenvalues for unconstrained axes:
 #>   PC1   PC2   PC3   PC4   PC5   PC6   PC7   PC8   PC9  PC10  PC11  PC12  PC13 
-#> 5.436 3.913 2.919 2.713 2.099 1.678 1.381 1.178 1.117 0.535 0.467 0.367 0.223 
+#> 4.403 3.938 3.620 2.341 2.189 1.743 1.382 1.169 1.092 0.804 0.553 0.408 0.318 
 #> 
 ## An impression of confidence regions of site scores
 plot(mod, display="sites")

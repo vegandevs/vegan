@@ -65,7 +65,9 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-2-8-0">Bug Fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-2-8-0"></a></h3>
-<ul><li>User-supplied permutation matrices now carry a complete permutation control object, retaining compatibility with both released and development versions of <strong>permute</strong>.</li>
+<ul><li><p><code>permutest.betadisper</code> now permutes centred principal-coordinate vectors and refits group centres and distances for the overall F test and for each pairwise t test. Pairwise permutations use only the two groups being compared. Previously, both tests permuted scalar values. Constant distances now give a zero test statistic, and exhaustive permutation designs that include the observed ordering count it once. In <code>betadisper</code>, the tolerance for zero eigenvalues is now relative to the largest eigenvalue so that distance units do not affect the principal-coordinate axes retained.</p></li>
+<li><p>Spatial-median fitting in <code>betadisper</code> and <code>ordispider</code> now handles iterates that coincide with an observation. Previously, the optimiser could stop at that observation even when it was not a spatial median.</p></li>
+<li><p>User-supplied permutation matrices now carry a complete permutation control object, retaining compatibility with both released and development versions of <strong>permute</strong>.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="deprecated-defunct-and-resurrected-2-8-0">Deprecated, Defunct and Resurrected<a class="anchor" aria-label="anchor" href="#deprecated-defunct-and-resurrected-2-8-0"></a></h3>

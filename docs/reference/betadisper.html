@@ -253,6 +253,9 @@ TukeyHSD.betadisper creates a set of confidence intervals on
   imaginary, non-metric part of the distance between objects. If
   negative Eigenvalues are produced, we must correct for these imaginary
   distances.</p>
+<p>Principal-coordinate axes are retained when the absolute eigenvalue
+  exceeds the largest eigenvalue times the square root of machine
+  precision. This makes the choice of axes independent of distance units.</p>
 <p>The distance to its centroid of a point is $$z_{ij}^c =
   \sqrt{\Delta^2(u_{ij}^+, c_i^+) - \Delta^2(u_{ij}^-, c_i^-)},$$ where
   \(\Delta^2\) is the squared Euclidean distance between
@@ -271,9 +274,9 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <p>To test if one or more groups is more variable than the others, ANOVA
   of the distances to group centroids can be performed and parametric
   theory used to interpret the significance of \(F\). An alternative is to
-  use a permutation test. <code><a href="permutest.betadisper.html">permutest.betadisper</a></code> permutes model
-  residuals to generate a permutation distribution of \(F\) under the Null
-  hypothesis of no difference in dispersion between groups.</p>
+  use a permutation test. <code><a href="permutest.betadisper.html">permutest.betadisper</a></code> permutes the
+  centred principal-coordinate vectors, refits the group centres, and
+  recalculates the distances and \(F\) for each permutation.</p>
 <p>Pairwise comparisons of group mean dispersions can also be performed
   using <code><a href="permutest.betadisper.html">permutest.betadisper</a></code>. An alternative to the classical
   comparison of group dispersions, is to calculate Tukey's Honest
@@ -353,12 +356,11 @@ TukeyHSD.betadisper creates a set of confidence intervals on
     </div>
     <div class="section level2">
     <h2 id="warning">Warning<a class="anchor" aria-label="anchor" href="#warning"></a></h2>
-    <p>Stewart Schultz noticed that the permutation test for
-  <code>type="centroid"</code> had the wrong type I error and was
-  anti-conservative. As such, the default for <code>type</code> has been
-  changed to <code>"median"</code>, which uses the spatial median as the group
-  centroid. Tests suggests that the permutation test for this type of
-  analysis gives the correct error rates.</p>
+    <p>The default was changed from <code>"centroid"</code> to <code>"median"</code>
+  after Stewart Schultz found that the earlier permutation test was
+  anti-conservative for distances to centroids. That test permuted
+  residuals from the ANOVA of distances. The current permutation
+  procedure is described in <code><a href="permutest.betadisper.html">permutest.betadisper</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -424,7 +426,7 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response: Distances</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Df  Sum Sq  Mean Sq F value  Pr(&gt;F)  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.07931 0.079306  4.6156 0.04295 *</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.07931 0.079307  4.6157 0.04295 *</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 22 0.37801 0.017182                  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
@@ -438,16 +440,16 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response: Distances</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Df  Sum Sq  Mean Sq      F N.Perm Pr(&gt;F)  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.07931 0.079306 4.6156     99   0.09 .</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.07931 0.079307 4.6157     99   0.07 .</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 22 0.37801 0.017182                       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Pairwise comparisons:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> (Observed p-value below diagonal, permuted p-value above diagonal)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           grazed ungrazed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> grazed               0.08</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ungrazed 0.04295         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            grazed ungrazed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> grazed                0.07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ungrazed 0.042948         </span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## Tukey's Honest Significant Differences</span></span></span>
 <span class="r-in"><span><span class="op">(</span><span class="va">mod.HSD</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/TukeyHSD.html" class="external-link">TukeyHSD</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span><span class="op">)</span></span></span>
@@ -458,7 +460,7 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $group</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                       diff        lwr          upr     p adj</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ungrazed-grazed -0.1219422 -0.2396552 -0.004229243 0.0429502</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ungrazed-grazed -0.1219429 -0.2396551 -0.004230784 0.0429478</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mod.HSD</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="betadisper-1.png" alt="" width="700" height="1133"></span>
@@ -468,31 +470,31 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="betadisper-2.png" alt="" width="700" height="1133"></span>
 <span class="r-in"><span><span class="fu">betadistances</span><span class="op">(</span><span class="va">mod</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>       group  nearest    grazed  ungrazed</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 18   grazed   grazed 0.3314940 0.4876932</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 15   grazed   grazed 0.2448593 0.6867177</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 24   grazed   grazed 0.4087618 0.7202852</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 27   grazed   grazed 0.4055027 0.6716925</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 23   grazed   grazed 0.2711717 0.5859224</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 19   grazed   grazed 0.3235683 0.4226658</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 22   grazed   grazed 0.3540192 0.7143106</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 16   grazed   grazed 0.3052699 0.6567417</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 28   grazed   grazed 0.5804799 0.8350802</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 13   grazed   grazed 0.4573620 0.5496107</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 14   grazed   grazed 0.4346688 0.7480122</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 20   grazed   grazed 0.2458315 0.5795502</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 25   grazed   grazed 0.3544958 0.7270236</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7    grazed   grazed 0.5019108 0.6344208</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5    grazed   grazed 0.6029360 0.7048208</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6    grazed   grazed 0.4590746 0.5195341</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  ungrazed ungrazed 0.5810524 0.2147308</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  ungrazed ungrazed 0.5626172 0.4286653</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  ungrazed ungrazed 0.6254225 0.1301314</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  ungrazed ungrazed 0.6461171 0.2223194</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12 ungrazed ungrazed 0.5079965 0.0761938</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 ungrazed ungrazed 0.6247805 0.1748861</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 ungrazed ungrazed 0.3611882 0.3359708</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 21 ungrazed   grazed 0.5694430 0.5822677</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       group  nearest    grazed   ungrazed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 18   grazed   grazed 0.3314495 0.48769312</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15   grazed   grazed 0.2448754 0.68671777</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 24   grazed   grazed 0.4087966 0.72028517</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 27   grazed   grazed 0.4054932 0.67169283</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 23   grazed   grazed 0.2711605 0.58592228</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 19   grazed   grazed 0.3235902 0.42266499</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 22   grazed   grazed 0.3540080 0.71431037</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 16   grazed   grazed 0.3052917 0.65674222</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 28   grazed   grazed 0.5805041 0.83508006</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13   grazed   grazed 0.4573623 0.54961103</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14   grazed   grazed 0.4346682 0.74801240</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 20   grazed   grazed 0.2458402 0.57955047</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 25   grazed   grazed 0.3545071 0.72702403</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7    grazed   grazed 0.5018788 0.63442116</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5    grazed   grazed 0.6029308 0.70482103</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6    grazed   grazed 0.4590493 0.51953475</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  ungrazed ungrazed 0.5810356 0.21473170</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  ungrazed ungrazed 0.5626271 0.42866611</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  ungrazed ungrazed 0.6254121 0.13012856</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  ungrazed ungrazed 0.6461040 0.22232076</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 ungrazed ungrazed 0.5079800 0.07618782</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 ungrazed ungrazed 0.6247652 0.17488540</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 ungrazed ungrazed 0.3611976 0.33597169</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 21 ungrazed   grazed 0.5694333 0.58226744</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co">## with data ellipses instead of hulls</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mod</span>, ellipse <span class="op">=</span> <span class="cn">TRUE</span>, hull <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="co"># 1 sd data ellipse</span></span></span>
@@ -521,7 +523,7 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..- attr(*, "dimnames")=List of 2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:24] "18" "15" "24" "27" ...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:2] "PCoA1" "PCoA2"</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  $ centroids: num [1:2, 1:2] -0.1455 0.2786 0.0758 -0.2111</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  $ centroids: num [1:2, 1:2] -0.1455 0.2786 0.0758 -0.2112</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   ..- attr(*, "dimnames")=List of 2</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:2] "grazed" "ungrazed"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   .. ..$ : chr [1:2] "PCoA1" "PCoA2"</span>
@@ -535,9 +537,9 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-out co"><span class="r-pr">#&gt;</span> 19 -0.06794575 -0.14501690 -0.085645653  0.002431355</span>
 <span class="r-in"><span><span class="co"># group centroids/medians </span></span></span>
 <span class="r-in"><span><span class="fu"><a href="scores.html">scores</a></span><span class="op">(</span><span class="va">mod</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, display <span class="op">=</span> <span class="st">"centroids"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               PCoA1       PCoA2       PCoA3      PCoA4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> grazed   -0.1455200  0.07584572 -0.01366220 -0.0178990</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ungrazed  0.2786095 -0.21114993 -0.03475586  0.0220129</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               PCoA1       PCoA2       PCoA3       PCoA4</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> grazed   -0.1455021  0.07584679 -0.01365105 -0.01792781</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ungrazed  0.2786094 -0.21115046 -0.03475572  0.02201262</span>
 <span class="r-in"><span><span class="co"># eigenvalues from the underlying principal coordinates analysis</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="eigenvals.html">eigenvals</a></span><span class="op">(</span><span class="va">mod</span><span class="op">)</span> </span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      PCoA1      PCoA2      PCoA3      PCoA4      PCoA5      PCoA6      PCoA7 </span>
@@ -574,8 +576,8 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response: Distances</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Df  Sum Sq  Mean Sq F value  Pr(&gt;F)  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.07193 0.071927  3.7826 0.06468 .</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 22 0.41834 0.019015                  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.07193 0.071928  3.7827 0.06468 .</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 22 0.41833 0.019015                  </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-in"><span><span class="fu"><a href="anova.cca.html">permutest</a></span><span class="op">(</span><span class="va">mod3B</span>, permutations <span class="op">=</span> <span class="fl">99</span><span class="op">)</span></span></span>
@@ -586,8 +588,8 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response: Distances</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Df  Sum Sq  Mean Sq      F N.Perm Pr(&gt;F)  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.07193 0.071927 3.7826     99   0.06 .</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 22 0.41834 0.019015                       </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.07193 0.071928 3.7827     99   0.09 .</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 22 0.41833 0.019015                       </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
 <span class="r-in"><span></span></span>
@@ -663,15 +665,15 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response: Distances</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Df   Sum Sq  Mean Sq      F N.Perm Pr(&gt;F)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.039979 0.039979 2.4237     99   0.18</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 18 0.296910 0.016495                     </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.039979 0.039979 2.4237     99   0.15</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 18 0.296911 0.016495                     </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">mod2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Analysis of Variance Table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response: Distances</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>           Df   Sum Sq  Mean Sq F value Pr(&gt;F)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.039979 0.039979  2.4237 0.1369</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 18 0.296910 0.016495               </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 18 0.296911 0.016495               </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">mod2</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="betadisper-8.png" alt="" width="700" height="1133"></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/boxplot.html" class="external-link">boxplot</a></span><span class="op">(</span><span class="va">mod2</span><span class="op">)</span></span></span>
@@ -708,11 +710,9 @@ TukeyHSD.betadisper creates a set of confidence intervals on
 <span class="r-out co"><span class="r-pr">#&gt;</span> Number of permutations: 99</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Response: Distances</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>           Df   Sum Sq  Mean Sq      F N.Perm Pr(&gt;F)  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.033468 0.033468 3.1749     99   0.09 .</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 18 0.189749 0.010542                       </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ---</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           Df   Sum Sq  Mean Sq      F N.Perm Pr(&gt;F)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Groups     1 0.033468 0.033468 3.1749     99   0.12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Residuals 18 0.189749 0.010542                     </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/anova.html" class="external-link">anova</a></span><span class="op">(</span><span class="va">mod3</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Analysis of Variance Table</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

@@ -31,7 +31,13 @@ permutest(x, pairwise = FALSE,
   function
   [`how`](https://gavinsimpson.github.io/permute/reference/how.html), or
   the number of permutations required, or a permutation matrix where
-  each row gives the permuted indices.
+  each row gives the permuted indices. With complete enumeration,
+  `observed = TRUE` in
+  [`how`](https://gavinsimpson.github.io/permute/reference/how.html)
+  includes the original ordering. Its statistic is counted once in the
+  permutation p-values. Omit the identity row from an exhaustive plain
+  matrix because the method adds the observed statistic when the matrix
+  lacks the enumeration information supplied by permute.
 
 - parallel:
 
@@ -47,16 +53,35 @@ permutest(x, pairwise = FALSE,
 To test if one or more groups is more variable than the others, ANOVA of
 the distances to group centroids can be performed and parametric theory
 used to interpret the significance of F. An alternative is to use a
-permutation test. `permutest.betadisper` permutes model residuals to
-generate a permutation distribution of F under the Null hypothesis of no
-difference in dispersion between groups.
+permutation test. For the overall F test, each observation is centred on
+its group centroid or spatial median in principal coordinate space. The
+centred observations are permuted among groups and the group centres,
+distances and F statistic are recalculated for each permutation.
 
-Pairwise comparisons of group mean dispersions can be performed by
-setting argument `pairwise` to `TRUE`. A classical t test is performed
-on the pairwise group dispersions. This is combined with a permutation
-test based on the t statistic calculated on pairwise group dispersions.
-An alternative to the classical comparison of group dispersions, is to
-calculate Tukey's Honest Significant Differences between groups, via
+If every distance is equal to numerical precision, the groups have equal
+mean distances and the permutation statistic is set to zero. If
+within-group variation is zero and the means differ, the F statistic is
+infinite. These conventions apply to the observed and permuted data.
+
+With `pairwise = TRUE`, each pair is tested using only its own centred
+observations. For each permutation the two centres and distances are
+recalculated and the absolute pooled t statistic is compared with its
+observed value. With two groups the squared t statistic equals the
+omnibus F statistic. The output also gives the classical two-sided
+t-test p-value.
+
+For free permutations, including free permutations within fixed blocks
+or plots, removing observations outside the pair from each permutation
+cycle gives a free permutation of that pair within the same
+restrictions. For other designs and for plain permutation matrices, only
+rows that map the pair onto itself are used. The number of usable
+permutations can therefore differ between pairs. A sampled set with no
+usable row gives `NA` for that comparison. For a test of a particular
+pair, a design defined on that pair can also be supplied to its
+two-group analysis.
+
+Tukey's Honest Significant Differences can be calculated between groups,
+via
 [`TukeyHSD.betadisper`](https://vegandevs.github.io/vegan/reference/betadisper.md).
 
 ## Value
@@ -72,12 +97,18 @@ with the following components:
 - pairwise:
 
   a list with components `observed` and `permuted` containing the
-  observed and permuted p-values for pairwise comparisons of group mean
-  distances (dispersions or variances).
+  parametric and permutation p-values for pairwise comparisons of group
+  mean distances, and `nperm` giving the number of usable permutation
+  rows for each comparison.
 
 - groups:
 
   character; the levels of the grouping factor.
+
+- observed.index:
+
+  the row of the permutation statistics corresponding to the original
+  ordering, when explicitly included in the enumeration.
 
 - control:
 
@@ -143,7 +174,7 @@ anova(mod)
 #> 
 #> Response: Distances
 #>           Df  Sum Sq  Mean Sq F value  Pr(>F)  
-#> Groups     1 0.07931 0.079306  4.6156 0.04295 *
+#> Groups     1 0.07931 0.079307  4.6157 0.04295 *
 #> Residuals 22 0.37801 0.017182                  
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
@@ -160,7 +191,7 @@ pmod <- permutest(mod, permutations = 99, pairwise = TRUE)
 #> 
 #> $group
 #>                       diff        lwr          upr     p adj
-#> ungrazed-grazed -0.1219422 -0.2396552 -0.004229243 0.0429502
+#> ungrazed-grazed -0.1219429 -0.2396551 -0.004230784 0.0429478
 #> 
 plot(mod.HSD)
 ```

@@ -216,6 +216,10 @@ axes that have negative Eigenvalues. These correspond to the imaginary,
 non-metric part of the distance between objects. If negative Eigenvalues
 are produced, we must correct for these imaginary distances.
 
+Principal-coordinate axes are retained when the absolute eigenvalue
+exceeds the largest eigenvalue times the square root of machine
+precision. This makes the choice of axes independent of distance units.
+
 The distance to its centroid of a point is \$\$z\_{ij}^c =
 \sqrt{\Delta^2(u\_{ij}^+, c_i^+) - \Delta^2(u\_{ij}^-, c_i^-)},\$\$
 where \\\Delta^2\\ is the squared Euclidean distance between
@@ -236,8 +240,8 @@ the distances to group centroids can be performed and parametric theory
 used to interpret the significance of \\F\\. An alternative is to use a
 permutation test.
 [`permutest.betadisper`](https://vegandevs.github.io/vegan/reference/permutest.betadisper.md)
-permutes model residuals to generate a permutation distribution of \\F\\
-under the Null hypothesis of no difference in dispersion between groups.
+permutes the centred principal-coordinate vectors, refits the group
+centres, and recalculates the distances and \\F\\ for each permutation.
 
 Pairwise comparisons of group mean dispersions can also be performed
 using
@@ -335,12 +339,11 @@ performing the analysis.
 
 ## Warning
 
-Stewart Schultz noticed that the permutation test for `type="centroid"`
-had the wrong type I error and was anti-conservative. As such, the
-default for `type` has been changed to `"median"`, which uses the
-spatial median as the group centroid. Tests suggests that the
-permutation test for this type of analysis gives the correct error
-rates.
+The default was changed from `"centroid"` to `"median"` after Stewart
+Schultz found that the earlier permutation test was anti-conservative
+for distances to centroids. That test permuted residuals from the ANOVA
+of distances. The current permutation procedure is described in
+[`permutest.betadisper`](https://vegandevs.github.io/vegan/reference/permutest.betadisper.md).
 
 ## References
 
@@ -411,7 +414,7 @@ anova(mod)
 #> 
 #> Response: Distances
 #>           Df  Sum Sq  Mean Sq F value  Pr(>F)  
-#> Groups     1 0.07931 0.079306  4.6156 0.04295 *
+#> Groups     1 0.07931 0.079307  4.6157 0.04295 *
 #> Residuals 22 0.37801 0.017182                  
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
@@ -425,16 +428,16 @@ permutest(mod, pairwise = TRUE, permutations = 99)
 #> 
 #> Response: Distances
 #>           Df  Sum Sq  Mean Sq      F N.Perm Pr(>F)  
-#> Groups     1 0.07931 0.079306 4.6156     99   0.09 .
+#> Groups     1 0.07931 0.079307 4.6157     99   0.07 .
 #> Residuals 22 0.37801 0.017182                       
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
 #> Pairwise comparisons:
 #> (Observed p-value below diagonal, permuted p-value above diagonal)
-#>           grazed ungrazed
-#> grazed               0.08
-#> ungrazed 0.04295         
+#>            grazed ungrazed
+#> grazed                0.07
+#> ungrazed 0.042948         
 
 ## Tukey's Honest Significant Differences
 (mod.HSD <- TukeyHSD(mod))
@@ -445,7 +448,7 @@ permutest(mod, pairwise = TRUE, permutations = 99)
 #> 
 #> $group
 #>                       diff        lwr          upr     p adj
-#> ungrazed-grazed -0.1219422 -0.2396552 -0.004229243 0.0429502
+#> ungrazed-grazed -0.1219429 -0.2396551 -0.004230784 0.0429478
 #> 
 plot(mod.HSD)
 
@@ -455,31 +458,31 @@ plot(mod.HSD)
 plot(mod)
 
 betadistances(mod)
-#>       group  nearest    grazed  ungrazed
-#> 18   grazed   grazed 0.3314940 0.4876932
-#> 15   grazed   grazed 0.2448593 0.6867177
-#> 24   grazed   grazed 0.4087618 0.7202852
-#> 27   grazed   grazed 0.4055027 0.6716925
-#> 23   grazed   grazed 0.2711717 0.5859224
-#> 19   grazed   grazed 0.3235683 0.4226658
-#> 22   grazed   grazed 0.3540192 0.7143106
-#> 16   grazed   grazed 0.3052699 0.6567417
-#> 28   grazed   grazed 0.5804799 0.8350802
-#> 13   grazed   grazed 0.4573620 0.5496107
-#> 14   grazed   grazed 0.4346688 0.7480122
-#> 20   grazed   grazed 0.2458315 0.5795502
-#> 25   grazed   grazed 0.3544958 0.7270236
-#> 7    grazed   grazed 0.5019108 0.6344208
-#> 5    grazed   grazed 0.6029360 0.7048208
-#> 6    grazed   grazed 0.4590746 0.5195341
-#> 3  ungrazed ungrazed 0.5810524 0.2147308
-#> 4  ungrazed ungrazed 0.5626172 0.4286653
-#> 2  ungrazed ungrazed 0.6254225 0.1301314
-#> 9  ungrazed ungrazed 0.6461171 0.2223194
-#> 12 ungrazed ungrazed 0.5079965 0.0761938
-#> 10 ungrazed ungrazed 0.6247805 0.1748861
-#> 11 ungrazed ungrazed 0.3611882 0.3359708
-#> 21 ungrazed   grazed 0.5694430 0.5822677
+#>       group  nearest    grazed   ungrazed
+#> 18   grazed   grazed 0.3314495 0.48769312
+#> 15   grazed   grazed 0.2448754 0.68671777
+#> 24   grazed   grazed 0.4087966 0.72028517
+#> 27   grazed   grazed 0.4054932 0.67169283
+#> 23   grazed   grazed 0.2711605 0.58592228
+#> 19   grazed   grazed 0.3235902 0.42266499
+#> 22   grazed   grazed 0.3540080 0.71431037
+#> 16   grazed   grazed 0.3052917 0.65674222
+#> 28   grazed   grazed 0.5805041 0.83508006
+#> 13   grazed   grazed 0.4573623 0.54961103
+#> 14   grazed   grazed 0.4346682 0.74801240
+#> 20   grazed   grazed 0.2458402 0.57955047
+#> 25   grazed   grazed 0.3545071 0.72702403
+#> 7    grazed   grazed 0.5018788 0.63442116
+#> 5    grazed   grazed 0.6029308 0.70482103
+#> 6    grazed   grazed 0.4590493 0.51953475
+#> 3  ungrazed ungrazed 0.5810356 0.21473170
+#> 4  ungrazed ungrazed 0.5626271 0.42866611
+#> 2  ungrazed ungrazed 0.6254121 0.13012856
+#> 9  ungrazed ungrazed 0.6461040 0.22232076
+#> 12 ungrazed ungrazed 0.5079800 0.07618782
+#> 10 ungrazed ungrazed 0.6247652 0.17488540
+#> 11 ungrazed ungrazed 0.3611976 0.33597169
+#> 21 ungrazed   grazed 0.5694333 0.58226744
 
 ## with data ellipses instead of hulls
 plot(mod, ellipse = TRUE, hull = FALSE) # 1 sd data ellipse
@@ -508,7 +511,7 @@ str(scrs)
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:24] "18" "15" "24" "27" ...
 #>   .. ..$ : chr [1:2] "PCoA1" "PCoA2"
-#>  $ centroids: num [1:2, 1:2] -0.1455 0.2786 0.0758 -0.2111
+#>  $ centroids: num [1:2, 1:2] -0.1455 0.2786 0.0758 -0.2112
 #>   ..- attr(*, "dimnames")=List of 2
 #>   .. ..$ : chr [1:2] "grazed" "ungrazed"
 #>   .. ..$ : chr [1:2] "PCoA1" "PCoA2"
@@ -522,9 +525,9 @@ head(scores(mod, 1:4, display = "sites"))
 #> 19 -0.06794575 -0.14501690 -0.085645653  0.002431355
 # group centroids/medians 
 scores(mod, 1:4, display = "centroids")
-#>               PCoA1       PCoA2       PCoA3      PCoA4
-#> grazed   -0.1455200  0.07584572 -0.01366220 -0.0178990
-#> ungrazed  0.2786095 -0.21114993 -0.03475586  0.0220129
+#>               PCoA1       PCoA2       PCoA3       PCoA4
+#> grazed   -0.1455021  0.07584679 -0.01365105 -0.01792781
+#> ungrazed  0.2786094 -0.21115046 -0.03475572  0.02201262
 # eigenvalues from the underlying principal coordinates analysis
 eigenvals(mod) 
 #>      PCoA1      PCoA2      PCoA3      PCoA4      PCoA5      PCoA6      PCoA7 
@@ -561,8 +564,8 @@ anova(mod3B)
 #> 
 #> Response: Distances
 #>           Df  Sum Sq  Mean Sq F value  Pr(>F)  
-#> Groups     1 0.07193 0.071927  3.7826 0.06468 .
-#> Residuals 22 0.41834 0.019015                  
+#> Groups     1 0.07193 0.071928  3.7827 0.06468 .
+#> Residuals 22 0.41833 0.019015                  
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 permutest(mod3B, permutations = 99)
@@ -573,8 +576,8 @@ permutest(mod3B, permutations = 99)
 #> 
 #> Response: Distances
 #>           Df  Sum Sq  Mean Sq      F N.Perm Pr(>F)  
-#> Groups     1 0.07193 0.071927 3.7826     99   0.06 .
-#> Residuals 22 0.41834 0.019015                       
+#> Groups     1 0.07193 0.071928 3.7827     99   0.09 .
+#> Residuals 22 0.41833 0.019015                       
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -650,15 +653,15 @@ permutest(mod2, permutations = 99)
 #> 
 #> Response: Distances
 #>           Df   Sum Sq  Mean Sq      F N.Perm Pr(>F)
-#> Groups     1 0.039979 0.039979 2.4237     99   0.18
-#> Residuals 18 0.296910 0.016495                     
+#> Groups     1 0.039979 0.039979 2.4237     99   0.15
+#> Residuals 18 0.296911 0.016495                     
 anova(mod2)
 #> Analysis of Variance Table
 #> 
 #> Response: Distances
 #>           Df   Sum Sq  Mean Sq F value Pr(>F)
 #> Groups     1 0.039979 0.039979  2.4237 0.1369
-#> Residuals 18 0.296910 0.016495               
+#> Residuals 18 0.296911 0.016495               
 plot(mod2)
 
 boxplot(mod2)
@@ -695,11 +698,9 @@ permutest(mod3, permutations = 99)
 #> Number of permutations: 99
 #> 
 #> Response: Distances
-#>           Df   Sum Sq  Mean Sq      F N.Perm Pr(>F)  
-#> Groups     1 0.033468 0.033468 3.1749     99   0.09 .
-#> Residuals 18 0.189749 0.010542                       
-#> ---
-#> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+#>           Df   Sum Sq  Mean Sq      F N.Perm Pr(>F)
+#> Groups     1 0.033468 0.033468 3.1749     99   0.12
+#> Residuals 18 0.189749 0.010542                     
 anova(mod3)
 #> Analysis of Variance Table
 #> 

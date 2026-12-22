@@ -84,10 +84,16 @@ on the test direction. The mean, quantiles and \\z\\ values are
 evaluated from permuted values without observed statistic, but the
 \\p\\-value is evaluated with the observed statistic. The intervals and
 the \\p\\-value are evaluated with the same test direction as in the
-original test, but this can be changed with argument `alternative`.
-Several `permustats` objects can be combined with `c` function. The `c`
-function checks that statistics are equal, but performs no other sanity
-tests.
+original test, but this can be changed with argument `alternative`. For
+pairwise comparisons from
+[`permutest.betadisper`](https://vegandevs.github.io/vegan/reference/permutest.betadisper.md),
+the two-sided test counts absolute permuted \\t\\ values at least as
+large as the absolute observed value. With two groups this uses the
+equivalent omnibus \\F\\ comparison, including its tolerance for ties.
+Summaries and univariate plots use the permutations available for each
+pair. Several `permustats` objects can be combined with `c` function.
+The `c` function checks that statistics are equal, but performs no other
+sanity tests.
 
 The results can be displayed with conventional graphics or as ggplot2
 graphics using `autoplot` function in
@@ -134,7 +140,9 @@ The `permustats` function returns an object of class `"permustats"`.
 This is a list of items `"statistic"` for observed statistics,
 `permutations` as a matrix with a row for each permutation and each
 statistic as a column, and `alternative` which contains text defining
-the character of the test (`"two.sided"`, `"less"` or `"greater"`). The
+the character of the test (`"two.sided"`, `"less"` or `"greater"`). For
+`permutest.betadisper`, `pairwise.tested` indicates which group pairs
+had a permutation test result. The
 [`qqnorm`](https://rdrr.io/r/stats/qqnorm.html) and
 [`density`](https://rdrr.io/r/stats/density.html) methods return their
 standard result objects.
@@ -174,18 +182,18 @@ abline(h=0, col="skyblue")
 
 ## example of multiple types of statistic
 mod <- with(dune.env, betadisper(vegdist(dune), Management))
-pmod <- permutest(mod, nperm = 99, pairwise = TRUE)
+pmod <- permutest(mod, permutations = 99, pairwise = TRUE)
 perm <- permustats(pmod)
 summary(perm, interval = 0.90)
 #> 
 #>             statistic     SES    mean   lower  median   upper Pr(perm)  
-#> Overall (F)    1.9506  0.6077  1.2335          0.8982  2.5872    0.183  
-#> BF-HF (t)     -0.5634 -0.4466  0.0187 -2.0376 -0.0157  2.1457    0.605  
-#> BF-NM (t)     -2.2387 -1.7986  0.0197 -2.0642  0.0297  2.0142    0.073 .
-#> BF-SF (t)     -1.1675 -0.9350 -0.0249 -1.9101 -0.0277  1.7764    0.315  
-#> HF-NM (t)     -2.1017 -1.8283  0.0365 -1.8312  0.0279  1.9724    0.063 .
-#> HF-SF (t)     -0.8789 -0.7373 -0.0144 -1.9970 -0.0642  1.8540    0.405  
-#> NM-SF (t)      0.9485  0.8218 -0.0305 -1.9023 -0.0214  1.8619    0.371  
+#> Overall (F)    1.9506  0.7512  1.1242          0.6909  2.7334     0.21  
+#> BF-HF (t)     -0.5634 -0.0789 -0.4654 -3.2112 -0.0901  1.0078     0.56  
+#> BF-NM (t)     -2.2387 -1.6059 -0.4196 -2.6203 -0.3569  1.3037     0.11  
+#> BF-SF (t)     -1.1675 -1.1526 -0.1956 -1.4132 -0.0160  0.7518     0.15  
+#> HF-NM (t)     -2.1017 -2.1605 -0.0364 -1.5313 -0.1096  1.6716     0.08 .
+#> HF-SF (t)     -0.8789 -0.7935 -0.0428 -1.7637  0.0607  1.6298     0.44  
+#> NM-SF (t)      0.9485  0.6538  0.1674 -1.5759  0.1368  2.1040     0.30  
 #> ---
 #> Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 #> 
