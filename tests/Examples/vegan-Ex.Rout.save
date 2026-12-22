@@ -1501,8 +1501,8 @@ Analysis of Variance Table
 
 Response: Distances
           Df  Sum Sq  Mean Sq F value  Pr(>F)  
-Groups     1 0.07931 0.079306  4.6156 0.04295 *
-Residuals 22 0.37801 0.017182                  
+Groups     1 0.07931 0.079306  4.6157 0.04295 *
+Residuals 22 0.37800 0.017182
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 > 
@@ -1515,16 +1515,16 @@ Number of permutations: 99
 
 Response: Distances
           Df  Sum Sq  Mean Sq      F N.Perm Pr(>F)  
-Groups     1 0.07931 0.079306 4.6156     99   0.03 *
-Residuals 22 0.37801 0.017182                       
+Groups     1 0.07931 0.079306 4.6157     99   0.04 *
+Residuals 22 0.37800 0.017182
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
 Pairwise comparisons:
 (Observed p-value below diagonal, permuted p-value above diagonal)
-          grazed ungrazed
-grazed               0.06
-ungrazed 0.04295         
+           grazed ungrazed
+grazed                0.04
+ungrazed 0.042948
 > 
 > ## Tukey's Honest Significant Differences
 > (mod.HSD <- TukeyHSD(mod))
@@ -1534,8 +1534,8 @@ ungrazed 0.04295
 Fit: aov(formula = distances ~ group, data = df)
 
 $group
-                      diff        lwr          upr     p adj
-ungrazed-grazed -0.1219422 -0.2396552 -0.004229243 0.0429502
+                      diff        lwr         upr     p adj
+ungrazed-grazed -0.1219423 -0.2396538 -0.00423085 0.0429476
 
 > plot(mod.HSD)
 > 
@@ -1544,30 +1544,30 @@ ungrazed-grazed -0.1219422 -0.2396552 -0.004229243 0.0429502
 > plot(mod)
 > betadistances(mod)
       group  nearest    grazed  ungrazed
-18   grazed   grazed 0.3314940 0.4876932
-15   grazed   grazed 0.2448593 0.6867177
-24   grazed   grazed 0.4087618 0.7202852
-27   grazed   grazed 0.4055027 0.6716925
-23   grazed   grazed 0.2711717 0.5859224
-19   grazed   grazed 0.3235683 0.4226658
-22   grazed   grazed 0.3540192 0.7143106
-16   grazed   grazed 0.3052699 0.6567417
-28   grazed   grazed 0.5804799 0.8350802
-13   grazed   grazed 0.4573620 0.5496107
-14   grazed   grazed 0.4346688 0.7480122
-20   grazed   grazed 0.2458315 0.5795502
-25   grazed   grazed 0.3544958 0.7270236
-7    grazed   grazed 0.5019108 0.6344208
-5    grazed   grazed 0.6029360 0.7048208
-6    grazed   grazed 0.4590746 0.5195341
-3  ungrazed ungrazed 0.5810524 0.2147308
-4  ungrazed ungrazed 0.5626172 0.4286653
-2  ungrazed ungrazed 0.6254225 0.1301314
-9  ungrazed ungrazed 0.6461171 0.2223194
-12 ungrazed ungrazed 0.5079965 0.0761938
-10 ungrazed ungrazed 0.6247805 0.1748861
-11 ungrazed ungrazed 0.3611882 0.3359708
-21 ungrazed   grazed 0.5694430 0.5822677
+18   grazed   grazed 0.3314532 0.4876936
+15   grazed   grazed 0.2448775 0.6867181
+24   grazed   grazed 0.4087931 0.7202852
+27   grazed   grazed 0.4055003 0.6716924
+23   grazed   grazed 0.2711682 0.5859226
+19   grazed   grazed 0.3235887 0.4226659
+22   grazed   grazed 0.3540068 0.7143107
+16   grazed   grazed 0.3052888 0.6567420
+28   grazed   grazed 0.5805082 0.8350802
+13   grazed   grazed 0.4573649 0.5496112
+14   grazed   grazed 0.4346672 0.7480127
+20   grazed   grazed 0.2458371 0.5795503
+25   grazed   grazed 0.3545049 0.7270237
+7    grazed   grazed 0.5018750 0.6344213
+5    grazed   grazed 0.6029280 0.7048213
+6    grazed   grazed 0.4590445 0.5195347
+3  ungrazed ungrazed 0.5810326 0.2147313
+4  ungrazed ungrazed 0.5626247 0.4286660
+2  ungrazed ungrazed 0.6254104 0.1301310
+9  ungrazed ungrazed 0.6461038 0.2223189
+12 ungrazed ungrazed 0.5079800 0.0761930
+10 ungrazed ungrazed 0.6247637 0.1748858
+11 ungrazed ungrazed 0.3611946 0.3359712
+21 ungrazed   grazed 0.5694374 0.5822675
 > 
 > ## with data ellipses instead of hulls
 > plot(mod, ellipse = TRUE, hull = FALSE) # 1 sd data ellipse
@@ -1591,7 +1591,7 @@ List of 2
   ..- attr(*, "dimnames")=List of 2
   .. ..$ : chr [1:24] "18" "15" "24" "27" ...
   .. ..$ : chr [1:2] "PCoA1" "PCoA2"
- $ centroids: num [1:2, 1:2] -0.1455 0.2786 0.0758 -0.2111
+ $ centroids: num [1:2, 1:2] -0.1455 0.2786 0.0758 -0.2112
   ..- attr(*, "dimnames")=List of 2
   .. ..$ : chr [1:2] "grazed" "ungrazed"
   .. ..$ : chr [1:2] "PCoA1" "PCoA2"
@@ -1605,9 +1605,9 @@ List of 2
 19 -0.06794575 -0.14501690 -0.085645653  0.002431355
 > # group centroids/medians 
 > scores(mod, 1:4, display = "centroids")
-              PCoA1       PCoA2       PCoA3      PCoA4
-grazed   -0.1455200  0.07584572 -0.01366220 -0.0178990
-ungrazed  0.2786095 -0.21114993 -0.03475586  0.0220129
+              PCoA1       PCoA2       PCoA3       PCoA4
+grazed   -0.1454997  0.07584894 -0.01365587 -0.01792426
+ungrazed  0.2786094 -0.21115060 -0.03475569  0.02201279
 > # eigenvalues from the underlying principal coordinates analysis
 > eigenvals(mod) 
      PCoA1      PCoA2      PCoA3      PCoA4      PCoA5      PCoA6      PCoA7 
@@ -1644,8 +1644,8 @@ Analysis of Variance Table
 
 Response: Distances
           Df  Sum Sq  Mean Sq F value  Pr(>F)  
-Groups     1 0.07193 0.071927  3.7826 0.06468 .
-Residuals 22 0.41834 0.019015                  
+Groups     1 0.07193 0.071927  3.7827 0.06468 .
+Residuals 22 0.41833 0.019015
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 > permutest(mod3B, permutations = 99)
@@ -1656,8 +1656,8 @@ Number of permutations: 99
 
 Response: Distances
           Df  Sum Sq  Mean Sq      F N.Perm Pr(>F)  
-Groups     1 0.07193 0.071927 3.7826     99   0.08 .
-Residuals 22 0.41834 0.019015                       
+Groups     1 0.07193 0.071927 3.7827     99   0.07 .
+Residuals 22 0.41833 0.019015
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 > 
@@ -1733,7 +1733,7 @@ Number of permutations: 99
 
 Response: Distances
           Df   Sum Sq  Mean Sq      F N.Perm Pr(>F)
-Groups     1 0.039979 0.039979 2.4237     99   0.14
+Groups     1 0.039979 0.039979 2.4237     99   0.21
 Residuals 18 0.296910 0.016495                     
 > anova(mod2)
 Analysis of Variance Table
@@ -1775,11 +1775,9 @@ Permutation: free
 Number of permutations: 99
 
 Response: Distances
-          Df   Sum Sq  Mean Sq      F N.Perm Pr(>F)  
-Groups     1 0.033468 0.033468 3.1749     99   0.08 .
-Residuals 18 0.189749 0.010542                       
----
-Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+          Df   Sum Sq  Mean Sq      F N.Perm Pr(>F)
+Groups     1 0.033468 0.033468 3.1749     99   0.15
+Residuals 18 0.189749 0.010542
 > anova(mod3)
 Analysis of Variance Table
 
@@ -6447,18 +6445,18 @@ Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’
 > abline(h=0, col="skyblue")
 > ## example of multiple types of statistic
 > mod <- with(dune.env, betadisper(vegdist(dune), Management))
-> pmod <- permutest(mod, nperm = 99, pairwise = TRUE)
+> pmod <- permutest(mod, permutations = 99, pairwise = TRUE)
 > perm <- permustats(pmod)
 > summary(perm, interval = 0.90)
 
             statistic     SES    mean   lower  median   upper Pr(perm)  
-Overall (F)    1.9506  0.8451  1.0789          0.7481  2.4131    0.159  
-BF-HF (t)     -0.5634 -0.4846 -0.0154 -1.7827 -0.0471  1.8166    0.587  
-BF-NM (t)     -2.2387 -1.9260  0.0361 -1.7525 -0.0084  2.0057    0.051 .
-BF-SF (t)     -1.1675 -0.9761 -0.0089 -1.9652 -0.0364  1.8619    0.259  
-HF-NM (t)     -2.1017 -1.9004  0.0544 -1.9056  0.0986  1.8366    0.069 .
-HF-SF (t)     -0.8789 -0.7376 -0.0029 -1.8976  0.0685  1.7700    0.415  
-NM-SF (t)      0.9485  0.9001 -0.0612 -1.8659 -0.0596  1.8510    0.313  
+Overall (F)    1.9506  1.5268  0.8924          0.7151  1.7698     0.09 .
+BF-HF (t)     -0.5634 -0.0774 -0.4735 -3.0549 -0.2420  0.7874     0.55
+BF-NM (t)     -2.2387 -1.7022 -0.2525 -2.7899 -0.0449  1.2376     0.12
+BF-SF (t)     -1.1675 -0.9489 -0.3445 -2.2945 -0.2287  0.7038     0.18
+HF-NM (t)     -2.1017 -1.8485  0.0279 -1.7479 -0.0156  1.3189     0.08 .
+HF-SF (t)     -0.8789 -0.7881 -0.0220 -2.0169  0.1290  1.5815     0.42
+NM-SF (t)      0.9485  0.9319 -0.0166 -1.3222 -0.0057  1.3430     0.32
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 
@@ -6515,8 +6513,8 @@ Analysis of Variance Table
 
 Response: Distances
           Df  Sum Sq  Mean Sq F value  Pr(>F)  
-Groups     1 0.07931 0.079306  4.6156 0.04295 *
-Residuals 22 0.37801 0.017182                  
+Groups     1 0.07931 0.079306  4.6157 0.04295 *
+Residuals 22 0.37800 0.017182
 ---
 Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
 > 
@@ -6531,8 +6529,8 @@ Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’
 Fit: aov(formula = distances ~ group, data = df)
 
 $group
-                      diff        lwr          upr     p adj
-ungrazed-grazed -0.1219422 -0.2396552 -0.004229243 0.0429502
+                      diff        lwr         upr     p adj
+ungrazed-grazed -0.1219423 -0.2396538 -0.00423085 0.0429476
 
 > plot(mod.HSD)
 > 

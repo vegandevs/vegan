@@ -87,6 +87,20 @@
 
 ## Bug Fixes
 
+* `permutest.betadisper` now permutes centred principal-coordinate
+  vectors and refits group centres and distances for the overall F test
+  and for each pairwise t test. Pairwise permutations use only the two
+  groups being compared. Previously, both tests permuted scalar values.
+  Constant distances now give a zero test statistic, and exhaustive
+  permutation designs that include the observed ordering count it once.
+  In `betadisper`, the tolerance for zero eigenvalues is now relative
+  to the largest eigenvalue so that distance units do not affect the
+  principal-coordinate axes retained.
+
+* Spatial-median fitting in `betadisper` and `ordispider` now handles
+  iterates that coincide with an observation. Previously, the optimiser
+  could stop at that observation even when it was not a spatial median.
+
 * User-supplied permutation matrices now carry a complete permutation
   control object, retaining compatibility with both released and
   development versions of **permute**.

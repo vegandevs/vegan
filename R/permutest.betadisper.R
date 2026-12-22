@@ -1,159 +1,163 @@
-`permutest.betadisper` <- function(x, pairwise = FALSE,
-                                   permutations = 999,
+`permutest.betadisper` <- function(x, pairwise = FALSE, permutations = 999,
                                    parallel = getOption("mc.cores"), ...)
 {
-    EPS <- sqrt(.Machine$double.eps) # for P-value comparisons
-    t.statistic <- function(x, y) {
-        m <- length(x)
-        n <- length(y)
-        xbar <- mean(x)
-        ybar <- mean(y)
-        xvar <- var(x)
-        yvar <- var(y)
-        pooled <- sqrt(((m-1)*xvar + (n-1)*yvar) / (m+n-2))
-        (xbar - ybar) / (pooled * sqrt(1/m + 1/n))
-    }
-
-    permFun <- function(idx) {
-        if (!is.matrix(idx)) {
-            dim(idx) <- c(1, length(idx))
-        }
-        R <- nrow(idx)
-        Fperm <- matrix(nrow = R, ncol = 1)
-        if (pairwise) {                 # set up object to hold t stats
-            Tperm <- matrix(ncol = n.pairs, nrow = R)
-            Jseq <- seq_len(n.pairs)
-        }
-        rdf <- nobs - p                 # residual degrees of freedom
-        ## iterate
-        for (i in seq_len(R)) {         # iterate
-            take <- idx[i, ]                # current permutation from set
-            p.resid <- resids[take]         # permute residuals
-            f <- qr.fitted(mod.Q, p.resid)  # create new data
-            mss <- sum((f - mean(f))^2)
-            r <- qr.resid(mod.Q, p.resid)
-            rss <- sum(r^2)
-            resvar <- rss / rdf
-            Fperm[i, ] <- (mss / (p - 1)) / resvar
-
-            ## pairwise tests
-            if(pairwise) {
-                for(j in Jseq) {
-                    grp1 <- x$distance[take][group == combin[1, j]]
-                    grp2 <- x$distance[take][group == combin[2, j]]
-                    Tperm[i, j] <- t.statistic(grp1, grp2)
-                }
-            }
-        }
-
-        ## bind on pairwise stats if any
-        if (pairwise) {
-            Fperm <- cbind(Fperm, Tperm)
-        }
-        Fperm
-    }
-
-    if(!inherits(x, "betadisper"))
+    if (!inherits(x, "betadisper"))
         stop("only for class \"betadisper\"")
+    if (anyNA(x$distances))
+        stop("distances to group centres must be defined")
 
-    ## will issue error if only a single group
+    EPS <- sqrt(.Machine$double.eps)
     mod.aov <- anova(x)
-    nobs <- length(x$distances) ## number of observations
-    mod <- lm(x$distances ~ x$group)
-    mod.Q <- mod$qr
-    p <- mod.Q$rank
-    resids <- qr.resid(mod.Q, x$distances)
+    group <- droplevels(x$group)
+    nobs <- length(group)
+    pos <- x$eig > 0
+    use.median <- identical(attr(x, "type"), "median")
+    resids <- x$vectors - x$centroids[x$group, , drop = FALSE]
 
-    ## extract groups
-    group <- x$group
-    ## permutations is either a single number, a how() structure or a
-    ## permutation matrix
+    ## Fit the group model once for the omnibus and for each pair.
+    makeModel <- function(rows) {
+        g <- droplevels(group[rows])
+        model <- list(rows = rows, group = g, first = match(levels(g), g),
+                      qr = qr(model.matrix(~ g - 1)),
+                      adjust = dispersionAdjust(g, attr(x, "bias.adjust")))
+        model$observed <- dispersionStatistic(x$distances[rows], model)
+        model
+    }
+
+    permuted <- function(take, model) {
+        from <- group[take]
+        source <- from[model$first]
+        if (all(from == source[model$group])) {
+            ## Whole-group swaps preserve F and reverse the sign of a pair's t.
+            stat <- model$observed
+            if (length(stat) == 2L && source[1L] != levels(model$group)[1L])
+                stat[2L] <- -stat[2L]
+            return(stat)
+        }
+        coords <- resids[take, , drop = FALSE]
+        if (use.median) {
+            centres <- spatialMed(coords, model$group, pos)
+            coords <- coords - centres[model$group, , drop = FALSE]
+        } else {
+            coords <- qr.resid(model$qr, coords)
+        }
+        distances <- dispersionDistances(coords, pos, model$adjust)
+        dispersionStatistic(distances, model)
+    }
+
     permutations <- getPermuteMatrix(permutations, nobs)
     nperm <- nrow(permutations)
+    control <- attr(permutations, "control")
+    ## shuffleSet can sample from a cached enumeration that includes the identity.
+    complete <- inherits(permutations, "allPerms") ||
+        (inherits(control, "how") && identical(nperm, nrow(getAllperms(control))))
+    observed.index <- 0L
+    if (complete && (isTRUE(attr(permutations, "observed")) ||
+                     isTRUE(getObserved(control)))) {
+        id <- seq_len(nobs)
+        observed.index <- match(TRUE, apply(permutations, 1L, function(i) all(i == id)),
+                                nomatch = 0L)
+    }
+    add.obs <- as.integer(observed.index == 0L)
 
-    ## pairwise comparisons
-    if(pairwise) {
-        combin <- combn(levels(x$group), 2) # unique pairings
-        n.pairs <- ncol(combin)
+    overall <- makeModel(seq_len(nobs))
+    statistic <- c("Overall (F)" = overall$observed[1L])
+    if (pairwise) {
+        pairs <- combn(levels(group), 2L, simplify = FALSE)
+        models <- if (length(pairs) == 1L) list(overall) else
+            lapply(pairs, function(z) makeModel(which(group %in% z)))
+        tnames <- vapply(pairs, paste, collapse = "-", FUN.VALUE = character(1))
+        T0 <- vapply(models, function(m) m$observed[2L], numeric(1))
+        names(T0) <- paste(tnames, "(t)")
+        statistic <- c(statistic, T0)
+        free <- betadisperFreePerm(permutations)
     }
 
-    ## Parallel processing of permutations
-    if (is.null(parallel)) {
+    permFun <- function(i) {
+        take <- permutations[i, ]
+        stat <- permuted(take, overall)
+        if (!pairwise)
+            return(stat[1L])
+        if (length(models) == 1L)
+            return(stat)
+        ts <- vapply(models, function(m) {
+            idx <- betadisperPairIndex(take, m$rows, free)
+            if (length(idx)) permuted(idx, m)[2L] else NA_real_
+        }, numeric(1))
+        c(stat, ts)
+    }
+
+    if (is.null(parallel))
         parallel <- 1
-    }
     hasClus <- inherits(parallel, "cluster")
+    indices <- seq_len(nperm)
     if (hasClus || parallel > 1L) {
         if (.Platform$OS.type == "unix" && !hasClus) {
-            Pstats <- do.call("rbind",
-                           mclapply(seq_len(nperm),
-                                    function(x) permFun(permutations[x, , drop = FALSE]),
-                                    mc.cores = parallel))
+            stats <- mclapply(indices, permFun, mc.cores = parallel)
         } else {
-            ## if hasClus, don't set up and top a temporary cluster
             if (!hasClus) {
                 parallel <- makeCluster(parallel)
                 on.exit(stopCluster(parallel))
             }
-
-            Pstats <- parApply(parallel, permutations, 1,
-                               function(x) permFun(x))
-            if (is.null(dim(Pstats))) {
-                Pstats <- matrix(Pstats) # one-column matrix
-            } else {
-                Pstats <- t(Pstats) # transpose statistics to columns
-            }
+            stats <- parLapply(parallel, indices, permFun)
         }
     } else {
-        Pstats <- permFun(permutations)
+        stats <- lapply(indices, permFun)
     }
+    Pstats <- matrix(as.numeric(unlist(stats)), nrow = nperm, ncol = length(statistic),
+                     byrow = TRUE, dimnames = list(NULL, names(statistic)))
+    Fstats <- Pstats[, 1L]
+    F0 <- overall$observed[1L]
+    pval <- (sum(Fstats >= F0 - EPS) + add.obs) / (nperm + add.obs)
+    if (is.na(F0))
+        pval <- NA_real_
 
-    ## Process results
-    F0 <- summary(mod)$fstatistic[1]
-    Fstats <- Pstats[, 1, drop = TRUE]    # allow empty dim to be dropped
-    statistic <- F0
-    names(statistic) <- "Overall (F)"
-
-    ## pairwise comparisons
-    if(pairwise) {
-        T0 <- apply(combn(levels(group), 2), 2, function(z) {
-            t.statistic(x$distances[group == z[1]],
-                        x$distances[group == z[2]])})
-        Tstats <- Pstats[, -1, drop = FALSE]
-        statistic <- c(statistic, T0)
+    pairp <- NULL
+    if (pairwise) {
+        Tstats <- Pstats[, -1L, drop = FALSE]
+        n <- colSums(!is.na(Tstats))
+        extreme <- colSums(sweep(abs(Tstats), 2L, abs(T0) - EPS, '>='), na.rm = TRUE)
+        pair.p <- (extreme + add.obs) / (n + add.obs)
+        pair.p[is.na(T0) | (n == 0L & !complete & nperm > 0L)] <- NA_real_
+        if (length(pairs) == 1L)
+            pair.p <- pval
+        df <- vapply(models, function(m) length(m$rows) - 2L, integer(1))
+        param.p <- 2 * pt(-abs(T0), df)
+        names(param.p) <- names(pair.p) <- names(n) <- tnames
+        pairp <- list(observed = param.p, permuted = pair.p, nperm = n)
     }
-
-    ## compute permutation p-value
-    pval <- (sum(Fstats >= F0 - EPS) + 1) / (length(Fstats) + 1)
-
-    if(pairwise) {
-        df <- apply(combin, 2, function(z) {
-            length(x$distances[group == z[1]]) +
-                length(x$distance[group == z[2]]) - 2})
-        pairp <- (colSums(sweep(abs(Tstats), 2, abs(T0), '>=')) + 1) /
-            (NROW(Tstats) + 1)
-        pairp <- list(observed = 2 * pt(-abs(T0), df),
-                         permuted = pairp)
-        tnames <- apply(combin, 2, paste, collapse = "-")
-        names(pairp$observed) <- names(pairp$permuted) <- tnames
-        names(statistic)[-1] <- paste(tnames, "(t)")
-    } else {
-        pairp <- NULL
-    }
-
-    retval <- cbind(mod.aov[, 1:4], c(nperm, NA), c(pval, NA))
-    dimnames(retval) <- list(c("Groups", "Residuals"),
-                             c("Df", "Sum Sq", "Mean Sq", "F", "N.Perm",
-                               "Pr(>F)"))
-    retval <- list(tab = retval,
-                   pairwise = pairp,
-                   groups = levels(group),
-                   statistic = statistic,
-                   perm = if (pairwise) {
-                       structure(cbind(Fstats, Tstats), dimnames = list(NULL, names(statistic)))
-                   } else {
-                       structure(Fstats, names = names(statistic))
-                   },
-                   control = attr(permutations, "control"))
+    tab <- cbind(mod.aov[, 1:4], c(nperm, NA), c(pval, NA))
+    tab[1L, 4L] <- F0
+    dimnames(tab) <- list(c("Groups", "Residuals"),
+                          c("Df", "Sum Sq", "Mean Sq", "F", "N.Perm", "Pr(>F)"))
+    retval <- list(tab = tab, pairwise = pairp, groups = levels(group),
+                   statistic = statistic, perm = if (pairwise) Pstats else Fstats,
+                   control = control)
+    if (observed.index > 0L)
+        retval$observed.index <- observed.index
     class(retval) <- "permutest.betadisper"
     retval
+}
+
+## The one-way F and, for two groups, its signed square root (pooled t).
+dispersionStatistic <- function(distances, model)
+{
+    fitted <- qr.fitted(model$qr, distances)
+    mss <- sum((fitted - mean(fitted))^2)
+    rss <- sum(qr.resid(model$qr, distances)^2)
+    p <- model$qr$rank
+    rdf <- length(distances) - p
+    ## Allow for accumulated roundoff in centring and the QR projection.
+    tol <- (8 * length(distances) * .Machine$double.eps)^2 * sum(distances^2)
+    if (rdf == 0L)
+        F <- NA_real_
+    else if (mss + rss <= tol)
+        F <- 0
+    else if (rss <= tol)
+        F <- Inf
+    else
+        F <- (mss / (p - 1L)) / (rss / rdf)
+    if (p == 2L)
+        return(c(F, sign(fitted[model$first[1L]] - fitted[model$first[2L]]) * sqrt(F)))
+    F
 }
