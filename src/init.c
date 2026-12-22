@@ -8,11 +8,11 @@
 */
 
 /* .C calls */
-extern void C_stepacross(void *, void *, void *, void *);
-extern void dykstrapath(void *, void *, void *, void *, void *);
-extern void pnpoly(void *, void *, void *, void *, void *, void *, void *);
-extern void primtree(void *, void *, void *, void *, void *);
-extern void stepabyss(void *, void *, void *, void *);
+extern void C_stepacross(double *dist, int *n, double *toolong, int *trace);
+extern void dykstrapath(double *dist, int *n, double *toolong, int *trace, double *outval);
+extern void pnpoly(int *npol, double *xp, double *yp, int *np, double *x, double *y, int *c);
+extern void primtree(double *dist, double *toolong, int *n, double *val, int *dad);
+extern void stepabyss(double *dist, int *n, double *toolong, int *val);
 
 /* .Call calls */
 extern SEXP do_abuswap(SEXP, SEXP, SEXP, SEXP);
