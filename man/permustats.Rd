@@ -126,6 +126,11 @@ permustats(x, ...)
   \code{\link{permutest.cca}}, \code{\link{protest}}, and
   \code{\link{permutest.betadisper}}.
 
+  For \code{anova} with \code{by = "contrast"}, \code{summary}
+  reports the unadjusted p-values. If the effect of interest cannot
+  be estimated separately from the other effects in any permutation,
+  the p-value and standardized effect size are \code{NA}.
+
 }
 
 \value{

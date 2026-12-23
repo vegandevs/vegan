@@ -30,7 +30,7 @@
     head <- paste0("Permutation test for ", object$method, " under ",
                    model, " model\n",
                    "Terms added sequentially (first to last)\n",
-                   howHead(attr(permutations, "control")))
+                   .ccaTestHead(object, permutations))
     mod <- paste("Model:", c(object$call))
     if (varname == "SumOfSqs")
         mod <- paste0(mod, "\nSumOfSqs is ", object$inertia)
@@ -144,7 +144,7 @@
     head <- paste0("Permutation test for ", object$method, " under ",
                    big$model, " model\n",
                    "Marginal effects of terms\n",
-                   howHead(attr(permutations, "control")))
+                   .ccaTestHead(object, permutations))
     mod <- paste("Model:", c(object$call))
     if (varname == "SumOfSqs")
         mod <- paste0(mod, "\nSumOfSqs is ", object$inertia)
@@ -198,7 +198,7 @@
     head <- paste0("Permutation test for ", object$method, " under ",
                    model, " model\n",
                    "Forward tests for axes\n",
-                   howHead(attr(permutations, "control")))
+                   .ccaTestHead(object, permutations))
     mod <- paste("Model:", c(object$call))
     if (varname == "SumOfSqs")
         mod <- paste0(mod, "\nSumOfSqs is ", object$inertia)
@@ -303,7 +303,7 @@
     head <- paste0("Permutation test for ", object$method, " under ",
                    model, " model\n",
                    "Sequential test for contrasts\n",
-                   howHead(attr(permutations, "control")))
+                   .ccaTestHead(object, permutations))
     mod <- paste("Model:", c(object$call))
     if (varname == "SumOfSqs")
         mod <- paste0(mod, "\nSumOfSqs is ", object$inertia)

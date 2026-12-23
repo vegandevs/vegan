@@ -2,6 +2,28 @@
 
 ## New Functions
 
+* `ordicontrasts` constructs and displays the fitted factor-level profiles
+  underlying comparisons, including their reference population, averaging,
+  fixed values, grouping, and extrapolation status. Use the identifiers
+  in the `Profile` column to compare specific rows.
+  Profiles can use the predictor values saved when fitting the model, a
+  balanced grid, a mean-or-mode profile, or an explicit data frame.
+  Refit older models that did not save the predictors.
+  `ordicomparisons` tests linear differences among these profiles with
+  contrast-specific permutation pseudo-$F$ statistics. It supports
+  interactions, fitted polynomial and scaling transformations, built-in
+  pairwise and reference comparisons, custom linear
+  equations, joint comparisons and multiple-testing adjustments for `rda`,
+  `cca`, `dbrda` and `capscale` models. It reuses permutation results for
+  identical contrasts within a call and counts all requested comparisons
+  when adjusting p-values. It accounts for rounding in profile means
+  when determining the degrees of freedom for a comparison. It warns
+  if a contrast becomes confounded with other model effects after
+  permutation. If no contrast is estimable in any permutation, the
+  p-value is `NA`.
+  See `vignette("comparisons-vegan")` for a practical guide and
+  technical description.
+
 * `influence.cca`: a new wrapper function to return `hatvalues`,
   `rstandard`, `rstudent` and `cooks.distance`. The result can be
   amended with working fitted values, and returned in `tidy` format
@@ -25,6 +47,15 @@
   require separately specified error terms and permutation schemes. The
   compressed `norwegianShelf` data reproduce the paper's Norwegian
   continental-shelf example and provide a published numerical benchmark.
+
+* `anova.cca` accepts `by = "contrast"` as an ANOVA-style interface to
+  `ordicomparisons`. Use `permustats` on the ANOVA table to extract the
+  observed and permuted pseudo-$F$ statistics for each comparison.
+  `adonis2(return = "model")` retains its fitted distance
+  model for later comparisons. Specify the permutation design when
+  running each test. The retained model supports fitted and residual
+  dissimilarities and adjusted R². Use `dbrda` for ordination scores
+  and tests of individual axes.
 
 * `metaMDS` can use any MDS function as an `engine` if the function
   takes as input dissimilarities, initial configuration and number of
@@ -86,6 +117,20 @@
   was possible to use these only _via_ `hiersimu`.
 
 ## Bug Fixes
+
+* For partial `capscale` models with negative eigenvalues, `RsquareAdj`
+  now uses the sum of the positive eigenvalues to calculate the
+  proportion of inertia explained by the conditioning variables.
+  This corrects the adjusted R² for these models.
+
+* When conditioning removes all independent constraints, `anova.cca`
+  now accounts for the conditioning variables in the residual degrees
+  of freedom.
+
+* In overall permutation tests of constrained ordinations, `permutest.cca`
+  could lose precision when residual inertia was small. This caused
+  `anova.cca` and `adonis2` to miss ties and report p-values that were
+  too small.
 
 * `permutest.betadisper` now permutes centred principal-coordinate
   vectors and refits group centres and distances for the overall F test

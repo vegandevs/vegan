@@ -24,7 +24,7 @@
     ## drops class in c()
     sol <- c(sol,
              list(terms = d$terms,
-                  terminfo = ordiTerminfo(d, d$modelframe)))
+                  terminfo = ordiTerminfo(d, data)))
     class(sol) <- "cca"
     sol
 }

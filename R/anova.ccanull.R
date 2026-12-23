@@ -13,8 +13,7 @@
     }
     else {
         table[1,] <- c(0,0,0,NA)
-        df <- nrow(object$CA$u) - max(object$pCCA$QR$rank, 0L) - 1L
-        table[2,] <- c(df, object$CA$tot.chi, NA, NA)
+        table[2,] <- c(df.residual(object), object$CA$tot.chi, NA, NA)
     }
     rownames(table) <- c("Model", "Residual")
     if (inherits(object, c("capscale", "dbrda")) && object$adjust == 1)

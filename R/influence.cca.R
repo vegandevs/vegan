@@ -47,6 +47,8 @@
     function(object, type = c("response", "canoco"), ...)
 {
     type <- match.arg(type)
+    if (type == "canoco" && inherits(object, "adonis2_fit"))
+        .adonisNoAxes()
     ## no response type in distance-based ordination
     if (inherits(object, c("dbrda", "capscale")) &&
         type == "response")
@@ -121,6 +123,8 @@
     function(object, type = c("response", "canoco"), ...)
 {
     type <- match.arg(type)
+    if (type == "canoco" && inherits(object, "adonis2_fit"))
+        .adonisNoAxes()
     w <- sqrt(weights(object))
     if (inherits(object, "rda"))
         adj <- nobs(object) - 1L

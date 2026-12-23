@@ -201,19 +201,21 @@ pco(X, ...)
   \code{capscale} may be disruptive to historical examples and
   scripts, but in modern times \code{dbrda} should be used.
 
-  The inertia is named after the dissimilarity index as defined in the
-  dissimilarity data, or as \code{unknown distance} if such
-  information is missing. If the largest original dissimilarity was
-  larger than 4, \code{capscale} handles input similarly as \code{rda}
-  and bases its analysis on variance instead of sum of
-  squares. Keyword \code{mean} is added to the inertia in these cases,
-  e.g. with Euclidean and Manhattan distances.  Inertia is based on
-  squared index, and keyword \code{squared} is added to the name of
-  distance, unless data were square root transformed (argument
-  \code{sqrt.dist=TRUE}). If an additive constant was used with
-  argument \code{add}, \code{Lingoes} or \code{Cailliez adjusted} is
-  added to the the name of inertia, and the value of the constant is
-  printed.}
+  The printed label for inertia gives the dissimilarity index, or
+  \code{user-supplied distance} if the index is unknown. If the largest
+  dissimilarity is at least 4,
+  \code{dbrda} and \code{capscale} divide the dissimilarities by
+  \eqn{\sqrt{n-1}}{sqrt(n - 1)}, where \eqn{n} is the number of
+  observations in the fit. Both functions check the maximum after any
+  square-root transformation. With \code{add}, \code{dbrda} checks it
+  after the additive correction and \code{capscale} checks it before
+  the correction.
+
+  The label includes \code{mean} when the function rescales the
+  dissimilarities and \code{squared} unless you use
+  \code{sqrt.dist = TRUE}. If the function applies an additive
+  correction, the output also gives the method (\code{Lingoes} or
+  \code{Cailliez}) and the value of the constant.}
 
 
 \seealso{\code{\link{rda}}, \code{\link{cca}}, \code{\link{plot.cca}},
