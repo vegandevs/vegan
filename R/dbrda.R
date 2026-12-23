@@ -94,7 +94,7 @@
     sol$colsum <- NA
     ## separate eigenvectors associated with negative eigenvalues from
     ## u into imaginary.u
-    if (!is.null(sol$CCA) && sol$CCA$rank > sol$CCA$poseig) {
+    if (!is.null(sol$CCA$poseig) && sol$CCA$rank > sol$CCA$poseig) {
         if (sol$CCA$poseig > 0)
             sol$CCA$imaginary.u <- sol$CCA$u[, -seq_len(sol$CCA$poseig),
                                              drop = FALSE]
@@ -102,7 +102,7 @@
             sol$CCA$imaginary.u <- sol$CCA$u
         sol$CCA$u <- sol$CCA$u[, seq_len(sol$CCA$poseig), drop = FALSE]
     }
-    if (!is.null(sol$CA) && sol$CA$rank > sol$CA$poseig) {
+    if (!is.null(sol$CA$poseig) && sol$CA$rank > sol$CA$poseig) {
         sol$CA$imaginary.u <- sol$CA$u[, -seq_len(sol$CA$poseig),
                                        drop = FALSE]
         sol$CA$u <- sol$CA$u[, seq_len(sol$CA$poseig), drop = FALSE]

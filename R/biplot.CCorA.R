@@ -18,7 +18,7 @@
 
 	TYPE <- c("objects","variables","ov","biplots")
 	type <- pmatch(plot.type, TYPE)
-	if(is.na(type)) stop("Invalid plot.type")
+	if(is.na(type)) stop("invalid plot.type")
 
     epsilon <- sqrt(.Machine$double.eps)
 	if(length(which(x$Eigenvalues > epsilon)) == 1)

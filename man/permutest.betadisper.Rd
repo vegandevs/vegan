@@ -22,7 +22,12 @@
   \item{permutations}{a list of control values for the permutations
     as returned by the function \code{\link[permute]{how}}, or the
     number of permutations required, or a permutation matrix where each
-    row gives the permuted indices.}
+    row gives the permuted indices. With complete enumeration,
+    \code{observed = TRUE} in \code{\link[permute]{how}} includes the
+    original ordering. Its statistic is counted once in the permutation
+    p-values. Omit the identity row from an exhaustive plain matrix because
+    the method adds the observed statistic when the matrix lacks the
+    enumeration information supplied by \pkg{permute}.}
   \item{parallel}{Number of parallel processes or a predefined socket
     cluster.  With \code{parallel = 1} uses ordinary, non-parallel
     processing.}
@@ -32,16 +37,33 @@
   To test if one or more groups is more variable than the others, ANOVA
   of the distances to group centroids can be performed and parametric
   theory used to interpret the significance of F. An alternative is to
-  use a permutation test. \code{permutest.betadisper} permutes model
-  residuals to generate a permutation distribution of F under the Null
-  hypothesis of no difference in dispersion between groups.
+  use a permutation test. For the overall F test, each observation is
+  centred on its group centroid or spatial median in principal coordinate
+  space. The centred observations are permuted among groups and the group
+  centres, distances and F statistic are recalculated for each permutation.
 
-  Pairwise comparisons of group mean dispersions can be performed by
-  setting argument \code{pairwise} to \code{TRUE}. A classical t test
-  is performed on the pairwise group dispersions. This is combined with a
-  permutation test based on the t statistic calculated on pairwise group
-  dispersions. An alternative to the classical comparison of group
-  dispersions, is to calculate Tukey's Honest Significant Differences
+  If every distance is equal to numerical precision, the groups have
+  equal mean distances and the permutation statistic is set to zero.
+  If within-group variation is zero and the means differ, the F statistic
+  is infinite. These conventions apply to the observed and permuted data.
+
+  With \code{pairwise = TRUE}, each pair is tested using only its own
+  centred observations. For each permutation the two centres and distances
+  are recalculated and the absolute pooled t statistic is compared with
+  its observed value. With two groups the squared t statistic equals the
+  omnibus F statistic. The output also gives the classical two-sided
+  t-test p-value.
+
+  For free permutations, including free permutations within fixed blocks
+  or plots, removing observations outside the pair from each permutation
+  cycle gives a free permutation of that pair within the same restrictions.
+  For other designs and for plain permutation matrices, only rows that map
+  the pair onto itself are used. The number of usable permutations can
+  therefore differ between pairs. A sampled set with no usable row gives
+  \code{NA} for that comparison. For a test of a particular pair, a design
+  defined on that pair can also be supplied to its two-group analysis.
+
+  Tukey's Honest Significant Differences can be calculated
   between groups, via \code{\link{TukeyHSD.betadisper}}.
 }
 \value{
@@ -51,9 +73,12 @@
   \item{tab}{the ANOVA table which is an object inheriting from class
     \code{"data.frame"}.}
   \item{pairwise}{a list with components \code{observed} and
-    \code{permuted} containing the observed and permuted p-values for
-    pairwise comparisons of group mean distances (dispersions or variances).}
+    \code{permuted} containing the parametric and permutation p-values for
+    pairwise comparisons of group mean distances, and \code{nperm} giving
+    the number of usable permutation rows for each comparison.}
   \item{groups}{character; the levels of the grouping factor.}
+  \item{observed.index}{the row of the permutation statistics corresponding
+    to the original ordering, when explicitly included in the enumeration.}
   \item{control}{a list, the result of a call to
     \code{\link[permute]{how}}.}
 }

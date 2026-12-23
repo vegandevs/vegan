@@ -4,14 +4,14 @@
              diag = TRUE, upper = TRUE, ...)
 {
     if (missing(sample)) {
-        stop("Subsampling depth must be supplied via argument 'sample'")
+        stop("subsampling depth must be supplied via argument 'sample'")
     } else {
         if (!(is.numeric(sample) && sample > 0L)) {
-            stop("Invalid subsampling depth; 'sample' must be positive & numeric")
+            stop("invalid subsampling depth; 'sample' must be positive & numeric")
         }
     }
     if (!is.numeric(iterations)) {
-        stop("Invalid iteration count; must be numeric")
+        stop("invalid iteration count; must be numeric")
     }
     inputcast <- x
     distfun <- match.fun(distfun)

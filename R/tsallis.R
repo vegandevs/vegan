@@ -38,9 +38,10 @@
             }
         }
     }
-    result <- as.data.frame(result)
     if (any(dim(result) == 1))
-        result <- unlist(result, use.names = TRUE)
+        result <- drop(result)
+    else
+        result <- as.data.frame(result)
     class(result) <- c("tsallis", "renyi", class(result))
     result
 }

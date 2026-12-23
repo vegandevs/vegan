@@ -6,7 +6,9 @@
 {
     table <- matrix(0, nrow = 2, ncol = 4)
     if (object$CA$rank == 0) {
-        table[1,] <- c(object$CCA$qrank, object$CCA$tot.chi, NA, NA)
+        table[1,] <- c(0,0,NA,NA)
+        if (!is.null(object$CCA) && object$CCA$rank > 0)
+            table[1, 1:2] <- c(object$CCA$qrank, object$CCA$tot.chi)
         table[2,] <- c(0,0,NA,NA)
     }
     else {

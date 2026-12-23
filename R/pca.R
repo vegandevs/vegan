@@ -1,6 +1,6 @@
 `pca` <- function(X, scale = FALSE, ...) {
   if (inherits(X, "formula")) {
-    stop("Argument 'X' was supplied a formula, which is not supported by 'pca()'",
+    stop("argument 'X' was supplied a formula, which is not supported by 'pca'",
     call. = FALSE)
   }
   ord <- rda(X = X, scale = scale, ...)

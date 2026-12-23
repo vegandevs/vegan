@@ -95,6 +95,9 @@
     sol$terminfo <- ordiTerminfo(d, if (return == "model") data)
     if (!is.null(d$na.action))
         sol$na.action <- d$na.action
+    if (sol$CA$rank < 0L)
+        stop("the centered model matrix leaves negative residual degrees of freedom",
+             call. = FALSE)
     if (return == "model") {
         sol$formula <- sol$call$formula <- formula(d$terms, width.cutoff = 500)
         sol$method <- "adonis2"
@@ -103,7 +106,11 @@
         class(sol) <- c("adonis2_fit", "dbrda", "rda", "cca")
         return(sol)
     }
-    ## handle permutations
+    ## Handle untestable models before generating permutations.
+    if (sol$CA$rank == 0L || is.null(sol$CCA)) {
+        permutations <- 0
+    }
+
     perm <- getPermuteMatrix(permutations, NROW(lhs), strata = strata)
     out <- anova(sol, permutations = perm, by = by,
                  parallel = parallel, permustat = permustat, groups = groups)
@@ -190,6 +197,14 @@ predict.adonis2_fit <-
         X <- cbind(Z, X)
     X <- scale(X, scale = FALSE)
     qrhs <- qr(X)
+    if (qrhs$rank < ncol(X)) {
+        alias <- colnames(X)[qrhs$pivot[seq_len(ncol(X)) > qrhs$rank]]
+        msg <- paste("Some constraints or conditions were aliased because they were redundant.",
+                     "This can happen if terms are constant or linearly dependent (collinear).",
+                     paste(sQuote(alias), collapse = ", "))
+        message(strwrap(msg, prefix = "\n", initial = "\n",
+                        width = 0.95 * getOption("width")))
+    }
     Gfit <- qr.fitted(qrhs, G)
     Gfit <- qr.fitted(qrhs, t(Gfit))
     Gres <- qr.resid(qrhs, G)

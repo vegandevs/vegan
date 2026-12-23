@@ -59,7 +59,7 @@
 {
     out <- if (!is.null(constrained)) {
         ## old behaviour
-        message("Argument `constrained` is deprecated; use `model` instead.")
+        message("argument `constrained` is deprecated; use `model` instead")
         if (constrained) {
             x$CCA$eig
         } else {

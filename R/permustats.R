@@ -44,8 +44,9 @@
     probs <- PROBS[alt]
     ## take care that permutations are in a column matrix
     permutations <- as.matrix(object$permutations)
-    object$means <- colMeans(permutations)
-    sd <- apply(permutations, 2, sd)
+    tested <- object$pairwise.tested
+    object$means <- colMeans(permutations, na.rm = !is.null(tested))
+    sd <- apply(permutations, 2, sd, na.rm = !is.null(tested))
     object$z <-
         (object$statistic - object$means)/sd
     qFun <- function(i, sim, probs) {
@@ -68,7 +69,8 @@
     }
     nsimul <- nrow(permutations)
     if (anyNA(permutations)) {
-        warning("some simulated values were NA and were removed")
+        if (is.null(tested))
+            warning("some simulated values were NA and were removed")
         nsimul <- nsimul - colSums(is.na(permutations))
     }
     p <- rep(NA, length(object$statistic))
@@ -77,6 +79,23 @@
                        two.sided = 2*pmin.int(pless[i], pmore[i]),
                        greater = pmore[i],
                        less = pless[i])
+    if (!is.null(tested)) {
+        ## PERMDISP compares absolute pairwise t statistics. With only
+        ## two groups t^2 = F, so use the same numerical tie comparison.
+        pair <- 1L + seq_along(tested)
+        two <- pair[alt[pair] == "two.sided"]
+        if (length(two)) {
+            if (length(pair) == 1L)
+                p[two] <- pmore[1L]
+            else
+                p[two] <- colSums(sweep(abs(permutations[, two, drop = FALSE]),
+                                        2, abs(object$statistic[two]) -
+                                        sqrt(.Machine$double.eps), ">="),
+                                  na.rm = TRUE)
+        }
+        p[pair[!tested]] <- NA_real_
+        p[is.na(object$statistic)] <- NA_real_
+    }
     object$p <- pmin.int(1, (p + 1)/(nsimul + 1))
     ## A comparison can be confounded with other effects in every
     ## permutation. Its zero statistics do not give a valid p-value.
@@ -130,11 +149,16 @@
         p <- do.call(c, lapply(mods, function(z) z$permutations))
     loss <- lapply(mods, attr, "rank.loss")
     ## return permustats
-    structure(list(statistic = stats,
-                   permutations = p,
-                   alternative = alt),
-              rank.loss = Reduce("+", Filter(Negate(is.null), loss)),
-              class = "permustats")
+    out <- structure(list(statistic = stats, permutations = p, alternative = alt),
+                     rank.loss = Reduce("+", Filter(Negate(is.null), loss)),
+                     class = "permustats")
+    tested <- lapply(mods, function(z) z$pairwise.tested)
+    if (any(!vapply(tested, is.null, logical(1)))) {
+        if (any(vapply(tested, is.null, logical(1))))
+            stop("incompatible methods for permutation statistics")
+        out$pairwise.tested <- Reduce(`|`, tested)
+    }
+    out
 }
 
 ### simple density: normally densityplot should be used (or I suggest
@@ -151,6 +175,8 @@
         stop("more than one statistic, and no 'which' given")
     if (missing(which)) which <- 1L
     p <- p[, which, drop = TRUE]
+    if (!is.null(x$pairwise.tested))
+        p <- p[!is.na(p)]
     if (observed)
         p <- c(x$statistic[which], p)
     out <- density(p)
@@ -171,6 +197,8 @@
         stop("more than one statistic, and no 'which' given")
     if (missing(which)) which <- 1L # 1-col matrix needs no 'which'
     p <- p[, which, drop = TRUE]
+    if (!is.null(y$pairwise.tested))
+        p <- p[!is.na(p)]
     if (observed)
         p <- c(y$statistic[which], p)
     n <- length(p)
@@ -363,10 +391,18 @@
     } else {
         "greater"
     }
-    structure(list("statistic" = x$statistic,
-                   "permutations" = as.matrix(x$perm, ncol=length(x$statistic)),
-                   "alternative" = alt),
-              class = "permustats")
+    permutations <- as.matrix(x$perm)
+    if (!is.null(x$observed.index))
+        permutations <- permutations[-x$observed.index, , drop = FALSE]
+    out <- structure(list("statistic" = x$statistic,
+                          "permutations" = permutations,
+                          "alternative" = alt),
+                     class = "permustats")
+    ## Older pairwise tests permuted scalar distances and used a
+    ## different permutation distribution from the omnibus test.
+    if (ntypes == 1L || !is.null(x$pairwise$nperm))
+        out$pairwise.tested <- !is.na(x$pairwise$permuted)
+    out
 }
 
 ## no summary: print is sufficient

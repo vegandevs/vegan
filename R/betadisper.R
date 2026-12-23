@@ -12,13 +12,6 @@
         cnt <- rowMeans(x, na.rm = na.rm)
         sweep(x, 1L, cnt, check.margin = FALSE)
     }
-    ## inline function for spatial medians
-    spatialMed <- function(vectors, group, pos) {
-        axes <- seq_len(NCOL(vectors))
-        spMedPos <- ordimedian(vectors, group, choices = axes[pos])
-        spMedNeg <- ordimedian(vectors, group, choices = axes[!pos])
-        cbind(spMedPos, spMedNeg)
-    }
     ## inline function for centroids
     centroidFUN <- function(vec, group) {
         cent <- apply(vec, 2,
@@ -30,14 +23,6 @@
                            paste0("Dim", seq_len(NCOL(vec)))))
         }
         cent
-    }
-    ## inline function for distance computation
-    Resids <- function(x, c) {
-        if(is.matrix(c))
-            d <- x - c
-        else
-            d <- sweep(x, 2, c)
-        rowSums(d^2)
     }
     ## Tolerance for zero Eigenvalues
     TOL <- sqrt(.Machine$double.eps)
@@ -105,43 +90,23 @@
     e <- eigen(-x/2, symmetric = TRUE)
     vectors <- e$vectors
     eig <- e$values
-    ## Remove zero eigenvalues
-    eig <- eig[(want <- abs(eig) > max(TOL, TOL * eig[1L]))]
+    ## Test zero eigenvalues relative to the scale of the dissimilarities.
+    eig <- eig[(want <- abs(eig) > TOL * eig[1L])]
     ## scale Eigenvectors
     vectors <- vectors[, want, drop = FALSE] %*% diag(sqrt(abs(eig)),
                                nrow = length(eig))
     ## store which are the positive eigenvalues
     pos <- eig > 0
     ## group centroids in PCoA space
-    centroids <-
-        switch(type,
-               centroid = centroidFUN(vectors, group),
-               median = spatialMed(vectors, group, pos)
-               )
-    ## for each of the groups, calculate distance to centroid for
-    ## observation in the group
-    ## Uses in-line Resids function as we want LAD residuals for
-    ## median method, and LSQ residuals for centroid method
-    dist.pos <- Resids(vectors[, pos, drop=FALSE],
-                       centroids[group, pos, drop=FALSE])
-    dist.neg <- 0
-    if(!all(pos))
-        dist.neg <- Resids(vectors[, !pos, drop=FALSE],
-                           centroids[group, !pos, drop=FALSE])
-
-    ## zij are the distances of each point to its group centroid
-    if (any(dist.neg > dist.pos)) {
-        ## Negative squared distances give complex valued distances:
-        ## take only the real part (which is zero). Github issue #306.
-        warning("some squared distances are negative and changed to zero")
-        zij <- Re(sqrt(as.complex(dist.pos - dist.neg)))
+    centroids <- if (!length(eig)) {
+        matrix(numeric(), nlevels(group), 0L, dimnames = list(levels(group), NULL))
     } else {
-        zij <- sqrt(dist.pos - dist.neg)
+        switch(type, centroid = centroidFUN(vectors, group),
+               median = spatialMed(vectors, group, pos))
     }
-    if (bias.adjust) {
-        n.group <- as.vector(table(group))
-        zij <- zij*sqrt(n.group[group]/(n.group[group]-1))
-    }
+    residuals <- vectors - centroids[group, , drop = FALSE]
+    zij <- dispersionDistances(residuals, pos, dispersionAdjust(group, bias.adjust),
+                              warn = TRUE)
     ## pre-compute group mean distance to centroid/median for `print` method
     grp.zij <- tapply(zij, group, "mean")
     ## add in correct labels
@@ -162,4 +127,33 @@
     attr(retval, "type") <- type
     attr(retval, "bias.adjust") <- bias.adjust
     retval
+}
+
+## Fit spatial medians separately on real and imaginary PCoA axes.
+spatialMed <- function(vectors, group, pos)
+{
+    med <- ordimedian(vectors, group, choices = which(pos))
+    if (any(!pos))
+        med <- cbind(med, ordimedian(vectors, group, choices = which(!pos)))
+    med
+}
+
+## The correction uses the size of the group to which a point is assigned.
+dispersionAdjust <- function(group, bias.adjust)
+{
+    if (!isTRUE(as.logical(bias.adjust)))
+        return(1)
+    n <- tabulate(group, nlevels(group))[group]
+    sqrt(n / (n - 1))
+}
+
+dispersionDistances <- function(residuals, pos, adjust, warn = FALSE)
+{
+    d2 <- rowSums(residuals[, pos, drop = FALSE]^2)
+    if (any(!pos)) {
+        d2 <- d2 - rowSums(residuals[, !pos, drop = FALSE]^2)
+        if (warn && any(d2 < 0))
+            warning("some squared distances are negative and changed to zero")
+    }
+    sqrt(pmax(d2, 0)) * adjust
 }

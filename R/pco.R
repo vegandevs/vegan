@@ -1,6 +1,6 @@
 `pco` <- function(X, ...) {
   if (inherits(X, "formula")) {
-    stop("Argument 'X' was supplied a formula, which is not supported by 'pco()'",
+    stop("argument 'X' was supplied a formula, which is not supported by 'pco'",
     call. = FALSE)
   }
   ord <- dbrda(X ~ 1, ...)
