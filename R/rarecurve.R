@@ -30,6 +30,9 @@
     ## rep col and lty to appropriate length
     col <- rep(col, length.out = nr)
     lty <- rep(lty, length.out = nr)
+    ## Include reference sizes so that lines pass through the actual
+    ## rarefied richness even when step skips these sizes.
+    ref <- if (!tidy && !missing(sample)) sample[sample == floor(sample)]
     ## Rarefy
     out <- lapply(seq_len(nr), function(i) {
         n <- seq(1, tot[i], by = step)
@@ -37,6 +40,8 @@
             ## don't want names on n an `c` adds a name from `tot[i]`)
             n <- c(n, tot[i], use.names = FALSE)
         }
+        if (length(ref))
+            n <- sort(unique(c(n, ref[ref >= 1 & ref <= tot[i]], use.names = FALSE)))
         ## already warned on possibly non-observed counts: do not
         ## repeat warnings for every row
         drop(suppressWarnings(rarefy(x[i,], n)))
@@ -60,8 +65,13 @@
     ## rarefied richnesses for given 'sample'
     if (!missing(sample)) {
         abline(v = sample)
-        rare <- sapply(out, function(z) approx(x = attr(z, "Subsample"), y = z,
-                                             xout = sample, rule = 1)$y)
+        rare <- sapply(out, function(z) {
+            n <- attr(z, "Subsample")
+            if (length(n) == 1)
+                z[match(sample, n)]
+            else
+                approx(n, z, xout = sample, rule = 1)$y
+        })
         abline(h = rare, lwd=0.5)
     }
     ## rarefaction curves
