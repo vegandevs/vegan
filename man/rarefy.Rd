@@ -79,7 +79,8 @@ rareslope(x, sample)
   interval of \code{step} sample sizes, always including 1 and total
   sample size.  If \code{sample} is specified, a vertical line is
   drawn at \code{sample} with horizontal lines for the rarefied
-  species richnesses.
+  species richnesses. The plotted curves include the requested integer
+  sample sizes within their range even if the \code{step} skips them.
 
   Function \code{rareslope} calculates the slope of \code{rarecurve}
   (derivative of \code{rarefy}) at given \code{sample} size; the

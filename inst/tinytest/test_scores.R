@@ -134,6 +134,14 @@ data(mite)
 i <- sample(nrow(mite), 5)
 expect_equal(dim(rarecurve(mite[i,], tidy=TRUE)), c(sum(mite[i,]), 3))
 
+## A reference line between steps needs the actual richness at that size.
+counts <- rbind(c(2, 1, 1), c(1, 0, 0))
+curve <- rarecurve(counts[1,, drop=FALSE], step=3, sample=2, label=FALSE)[[1]]
+expect_equal(attr(curve, "Subsample"), c(1, 2, 4))
+expect_equivalent(curve[2], 11/6)
+## A single individual gives only one point on the curve.
+expect_silent(rarecurve(counts, step=3, sample=c(1, 2), label=FALSE))
+
 ## non-ordination scores methods
 
 ## betadisper
