@@ -2,7 +2,11 @@
     function (x, index = "shannon", groups, equalize.groups = FALSE,
               MARGIN = 1, base = exp(1))
 {
-    x <- drop(as.matrix(x, rownames.force = TRUE))
+    ## A single species can still describe several sampling units.
+    isvec <- length(dim(x)) < 2
+    x <- as.matrix(x, rownames.force = TRUE)
+    if (isvec || (missing(groups) && isTRUE(dim(x)[MARGIN] == 1)))
+        x <- drop(x)
     if (!is.numeric(x))
         stop("input data must be numeric")
     if (any(x < 0, na.rm = TRUE))

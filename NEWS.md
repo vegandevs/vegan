@@ -87,6 +87,10 @@
 
 ## Bug Fixes
 
+* `diversity` now returns one index per sampling unit when the community
+  matrix has only one species. Previously it treated counts from
+  different sites as a single sample.
+
 * `permutest.betadisper` now permutes centred principal-coordinate
   vectors and refits group centres and distances for the overall F test
   and for each pairwise t test. Pairwise permutations use only the two

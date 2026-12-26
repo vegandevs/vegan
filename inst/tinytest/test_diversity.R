@@ -21,6 +21,14 @@ expect_error(diversity(c(1, -1)), "input data must be non-negative")
 ## single vector gives the same result as the matrix/data.frame
 expect_equal(diversity(counts[3,,drop=TRUE]), unname(diversity(counts)[3]))
 
+## A single species still gives one diversity per site
+one <- rbind(A = 2, B = 1, C = 3)
+zero <- c(A = 0, B = 0, C = 0)
+expect_equal(diversity(one), zero)
+names(dimnames(one)) <- c("sites", "species")
+expect_equal(diversity(one, MARGIN = "sites"), zero)
+expect_equal(diversity(t(one), "invsimpson", MARGIN = 2), zero + 1)
+
 ## Cross-checks
 data(mite, mite.env)
 x <- as.matrix(mite)[1:12,] # matrix is faster than data.frame
