@@ -1,6 +1,7 @@
 `specnumber` <-
     function(x, groups, MARGIN = 1)
 {
+    x <- drop(as.matrix(x))
     if (!missing(groups)) {
         if (length(groups) == 1)
             groups <- rep(groups, nrow(x))
