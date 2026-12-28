@@ -68,6 +68,10 @@ bray <- vegdist(dune, "bray", binary = TRUE)
 expect_equivalent(designdist(dune, "(A+B-2*J)/(A+B)"), bray)
 expect_equivalent(designdist(dune, "(b+c)/(2*a+b+c)", abcd = TRUE), bray)
 expect_equivalent(designdist(dune, "gamma/alpha - 1", alphagamma = TRUE), bray)
+### explicit calculation with alpha & gamma diversities
+x <- dune[c(3,7), ]
+expect_equivalent(specnumber(x, groups=1)/mean(specnumber(x)) - 1,
+                  unclass(vegdist(x, "bray", binary=TRUE)))
 
 ### crosscheck betadiver/vegdist
 expect_equivalent(bdists[[1]], bray)
