@@ -59,6 +59,9 @@
          type = "n", ...)
     ## rarefied richnesses for given 'sample'
     if (!missing(sample)) {
+        if ((sample - 1L) %% step > 0)
+            warning("curves are not evaluated at sample = ", sample,
+                    " with step = ", step)
         abline(v = sample)
         rare <- sapply(out, function(z) approx(x = attr(z, "Subsample"), y = z,
                                              xout = sample, rule = 1)$y)
