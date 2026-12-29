@@ -16,7 +16,8 @@ specnumber(x, groups, MARGIN = 1)
 
 - x:
 
-  Community data, a matrix-like object or a vector.
+  Community data, a matrix-like object or a vector. One-column or
+  one-row matrix is treated as a vector.
 
 - index:
 
@@ -24,7 +25,8 @@ specnumber(x, groups, MARGIN = 1)
 
 - MARGIN:
 
-  Margin for which the index is computed.
+  Margin for which the index is computed. The argument is ignored with
+  vector input.
 
 - base:
 

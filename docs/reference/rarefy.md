@@ -17,11 +17,13 @@ rareslope(x, sample)
 
 - x:
 
-  Community data, a matrix-like object or a vector.
+  Community data, a matrix-like object or a vector. One-column or
+  one-row matrix is treated as a vector.
 
 - MARGIN:
 
-  Margin for which the index is computed.
+  Margin for which the index is computed. The argument is ignored with
+  vector input.
 
 - sample:
 
@@ -104,10 +106,12 @@ than the observed number of individuals, all observed species will have
 sampling probability 1.
 
 Function `rarecurve` draws a rarefaction curve for each row of the input
-data. The rarefaction curves are evaluated using the interval of `step`
-sample sizes, always including 1 and total sample size. If `sample` is
-specified, a vertical line is drawn at `sample` with horizontal lines
-for the rarefied species richnesses.
+data. The rarefaction curves are evaluated at `step` intervals from 1 to
+total sample size, including both extremes. If `sample` is specified, a
+vertical line is drawn at `sample` with horizontal lines for the
+rarefied species richnesses. A warning is issued if the rarefaction
+curves are not evaluated at `sample`, but the lines are based on
+interpolated values with the used `step`.
 
 Function `rareslope` calculates the slope of `rarecurve` (derivative of
 `rarefy`) at given `sample` size; the `sample` need not be an integer.
@@ -173,4 +177,5 @@ plot(S, Srare, xlab = "Observed No. of Species", ylab = "Rarefied No. of Species
 abline(0, 1)
 
 rarecurve(BCI, step = 20, sample = raremax, col = "blue", cex = 0.6)
+#> Warning: curves are not evaluated at sample = 340 with step = 20
 ```

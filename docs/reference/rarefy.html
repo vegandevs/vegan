@@ -55,10 +55,12 @@
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
     <p></p>
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Community data, a matrix-like object or a vector.</p></dd>
+<dd><p>Community data, a matrix-like object or a vector.
+    One-column or one-row matrix is treated as a vector.</p></dd>
 
   <dt id="arg-margin">MARGIN<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
-<dd><p>Margin for which the index is computed.</p></dd>
+<dd><p>Margin for which the index is computed. The argument is
+    ignored with vector input.</p></dd>
 
   <dt id="arg-sample">sample<a class="anchor" aria-label="anchor" href="#arg-sample"></a></dt>
 <dd><p>Subsample size for rarefying community, either a single
@@ -129,11 +131,13 @@
   is equal to or larger than the observed number of individuals, all
   observed species will have sampling probability 1.</p>
 <p>Function <code>rarecurve</code> draws a rarefaction curve for each row of
-  the input data. The rarefaction curves are evaluated using the
-  interval of <code>step</code> sample sizes, always including 1 and total
-  sample size.  If <code>sample</code> is specified, a vertical line is
-  drawn at <code>sample</code> with horizontal lines for the rarefied
-  species richnesses.</p>
+  the input data. The rarefaction curves are evaluated at <code>step</code>
+  intervals from 1 to total sample size, including both extremes.  If
+  <code>sample</code> is specified, a vertical line is drawn at
+  <code>sample</code> with horizontal lines for the rarefied species
+  richnesses. A warning is issued if the rarefaction curves are not
+  evaluated at <code>sample</code>, but the lines are based on interpolated
+  values with the used <code>step</code>.</p>
 <p>Function <code>rareslope</code> calculates the slope of <code>rarecurve</code>
   (derivative of <code>rarefy</code>) at given <code>sample</code> size; the
   <code>sample</code> need not be an integer.</p>
@@ -194,6 +198,7 @@
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="rarefy-1.png" alt="" width="700" height="1133"></span>
 <span class="r-in"><span><span class="fu">rarecurve</span><span class="op">(</span><span class="va">BCI</span>, step <span class="op">=</span> <span class="fl">20</span>, sample <span class="op">=</span> <span class="va">raremax</span>, col <span class="op">=</span> <span class="st">"blue"</span>, cex <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>curves are not evaluated at sample = 340 with step = 20</span>
 <span class="r-plt img"><img src="rarefy-2.png" alt="" width="700" height="1133"></span>
 </code></pre></div>
     </div>

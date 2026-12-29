@@ -57,14 +57,16 @@
     <h2 id="arguments">Arguments<a class="anchor" aria-label="anchor" href="#arguments"></a></h2>
     <p></p>
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>Community data, a matrix-like object or a vector.</p></dd>
+<dd><p>Community data, a matrix-like object or a vector.
+    One-column or one-row matrix is treated as a vector.</p></dd>
 
   <dt id="arg-index">index<a class="anchor" aria-label="anchor" href="#arg-index"></a></dt>
 <dd><p>Diversity index, one of <code>"shannon"</code>,
     <code>"simpson"</code> or <code>"invsimpson"</code>.</p></dd>
 
   <dt id="arg-margin">MARGIN<a class="anchor" aria-label="anchor" href="#arg-margin"></a></dt>
-<dd><p>Margin for which the index is computed.</p></dd>
+<dd><p>Margin for which the index is computed. The argument is
+    ignored with vector input.</p></dd>
 
   <dt id="arg-base">base<a class="anchor" aria-label="anchor" href="#arg-base"></a></dt>
 <dd><p>The logarithm <code>base</code> used in <code>shannon</code>.</p></dd>
