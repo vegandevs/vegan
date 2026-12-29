@@ -19,8 +19,10 @@ rareslope(x, sample)
 }
 
 \arguments{
-  \item{x}{Community data, a matrix-like object or a vector.}
-  \item{MARGIN}{Margin for which the index is computed. }
+  \item{x}{Community data, a matrix-like object or a vector.
+    One-column or one-row matrix is treated as a vector.}
+  \item{MARGIN}{Margin for which the index is computed. The argument is
+    ignored with vector input.}
   \item{sample}{Subsample size for rarefying community, either a single
     value or a vector.}
   \item{se}{Estimate standard errors.}
