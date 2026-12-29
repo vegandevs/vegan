@@ -223,7 +223,7 @@ diagnostic tools available in the
 ## Value
 
 Functions `permatfull` and `permatswap` return an object of class
-`"permat"` containing the the function call (`call`), the original data
+`"permat"` containing the function call (`call`), the original data
 matrix used for permutations (`orig`) and a list of permuted matrices
 with length `times` (`perm`).
 

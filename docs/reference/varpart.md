@@ -209,8 +209,8 @@ of the four tables are `[a]` to `[d]`, joint fractions between two
 tables are `[e]` to `[j]`, joint fractions between three variables are
 `[k]` to `[n]`, and the joint fraction between all four tables is `[o]`.
 
-`summary` will give an overview of unique and and overall contribution
-of each group of variables. The overall contribution (labelled as
+`summary` will give an overview of unique and overall contribution of
+each group of variables. The overall contribution (labelled as
 “Contributed”) consists of the unique contribution of the variable and
 equal shares of each fraction where the variable contributes. The
 summary tabulates how each fraction is divided between the variables,
