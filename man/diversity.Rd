@@ -19,10 +19,12 @@ specnumber(x, groups, MARGIN = 1)
 }
 
 \arguments{
-  \item{x}{Community data, a matrix-like object or a vector.}
+  \item{x}{Community data, a matrix-like object or a vector.
+    One-column or one-row matrix is treated as a vector.}
   \item{index}{Diversity index, one of \code{"shannon"},
     \code{"simpson"} or \code{"invsimpson"}.}
-  \item{MARGIN}{Margin for which the index is computed. }
+  \item{MARGIN}{Margin for which the index is computed. The argument is
+    ignored with vector input.}
   \item{base}{ The logarithm \code{base} used in \code{shannon}.}
   \item{inverse}{Use inverse Simpson similarly as in
      \code{diversity(x, "invsimpson")}.}
