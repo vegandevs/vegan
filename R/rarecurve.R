@@ -2,7 +2,9 @@
     function(x, step = 1, sample, xlab = "Sample Size", ylab = "Species",
              label = TRUE, col, lty, tidy = FALSE, ...)
 {
-    ## matrix is faster than data.frame
+    ## input should be matrix-like and column matrix should be transposed
+    if (is.null(dim(x)) || ncol(x) == 1)
+        x <- t(x)
     x <- as.matrix(x, rownames.force = TRUE)
     ## check input data: must be counts
     if (!isTRUE(all.equal(x, round(x))))
