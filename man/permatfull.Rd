@@ -185,7 +185,7 @@ permatswap(m, method = "quasiswap", fixedmar="both", shuffle = "both",
   package.  }
 
 \value{Functions \code{permatfull} and \code{permatswap} return an
-  object of class \code{"permat"} containing the the function call
+  object of class \code{"permat"} containing the function call
   (\code{call}), the original data matrix used for permutations
   (\code{orig}) and a list of permuted matrices with length \code{times}
   (\code{perm}).
