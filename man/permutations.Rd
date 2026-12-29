@@ -137,7 +137,7 @@
   statistic can take under permutation of the data (Phipson & Smyth,
   2010). This represents a slight loss of statistical power for the
   conservative \emph{p} value calculation used here. However, unless
-  sample sizes are small and the the permutation design such that the
+  sample sizes are small and the permutation design such that the
   set of values that the test statistic can take is also small, this
   loss of power is unlikely to be critical.
 
