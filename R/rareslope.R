@@ -12,6 +12,7 @@
 `rareslope` <-
     function(x, sample)
 {
+    x <- drop(as.matrix(x))
     ## 'x' must be integers ('sample' need not be)
     if (!isTRUE(all.equal(x, round(x))))
         stop("community data 'x' must be integers (counts)")
