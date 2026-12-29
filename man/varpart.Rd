@@ -183,7 +183,7 @@ showvarparts(parts, labels, bg = NULL, alpha = 0.25, Xnames,
   \code{[n]}, and the joint fraction between all four tables is
   \code{[o]}.
 
-  \code{summary} will give an overview of unique and and overall
+  \code{summary} will give an overview of unique and overall
   contribution of each group of variables. The overall contribution
   (labelled as \dQuote{Contributed}) consists of the unique contribution
   of the variable and equal shares of each fraction where the variable
