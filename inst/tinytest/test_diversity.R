@@ -71,6 +71,14 @@ expect_equivalent(diversity(cmat), tsallis(cmat)["1"])
 expect_equivalent(specnumber(rmat), specnumber(mite)[k])
 ## failed in 2.8.0: returned vector of 0/1 of length nrow(cmat)
 expect_equivalent(specnumber(cmat), specnumber(mite, MARGIN=2)[k])
+## rarecurve: see issue raised in PR #826
+expect_warning(rar <- rarecurve(rmat, sample=50, step=20),
+               "not evaluated at sample")
+expect_equivalent(drop(rarefy(rmat, sample = attr(rar[[1]], "Subsample"))),
+                  rar[[1]])
+## rarecurve failed with column-matrix and plain vector in 2.8.0
+expect_silent(rarecurve(cmat))
+expect_silent(rarecurve(drop(rmat)))
 
 ## fisher.alpha failed with extreme communities like one hugely
 ## abundant species or species singletons (one individual each). The
