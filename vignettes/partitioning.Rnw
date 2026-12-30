@@ -37,11 +37,11 @@ and the diagrams were produced using the \code{showvarparts} function.
 %%%%%%%%%%%%%%%
 \begin{figure}[!ht]
 <<echo=FALSE,fig=TRUE>>=
-showvarparts(2, bg = cls, Xnames=labs)
-@ 
+showvarparts(2, bg = cls, Xnames=labs[1:2])
+@
 \caption{3 regression/ canonical analyses and 3 subtraction equations
-  are needed to estimate the $4\;(=2^2)$ fractions. 
-  
+  are needed to estimate the $4\;(=2^2)$ fractions.
+
   [a] and [b] can be tested for significance (3 canonical analyses per
   permutation). Fraction [c] cannot be tested singly.}
 \label{fig:part2}
@@ -49,11 +49,11 @@ showvarparts(2, bg = cls, Xnames=labs)
 %%%%%%%%%%%
 \begin{figure}[!ht]
 <<echo=FALSE,fig=TRUE>>=
-showvarparts(3, bg = cls, Xnames=labs)
-@ 
+showvarparts(3, bg = cls, Xnames=labs[1:3])
+@
 \caption{7 regression/ canonical analyses and 10 subtraction equations
-  are needed to estimate the $8\;(=2^3)$ fractions. 
-  
+  are needed to estimate the $8\;(=2^3)$ fractions.
+
   [a] to [c] and subsets containing [a] to [c] can be tested for
   significance (4 canonical analyses per permutation to test [a] to
   [c]). Fractions [d] to [g] cannot be tested singly.}
@@ -63,10 +63,10 @@ showvarparts(3, bg = cls, Xnames=labs)
 \begin{figure}[!ht]
 <<echo=FALSE,fig=TRUE>>=
 showvarparts(4, bg = cls, Xnames=labs)
-@ 
+@
 \caption{15 regression/ canonical analyses and 27 subtraction equations
-  are needed to estimate the $16\;(=2^4)$ fractions. 
-  
+  are needed to estimate the $16\;(=2^4)$ fractions.
+
   [a] to [d] and subsets containing [a] to [d] can be tested for
   significance (5 canonical analyses per permutation to test [a] to
   [d]). Fractions [e] to [o] cannot be tested singly.}
