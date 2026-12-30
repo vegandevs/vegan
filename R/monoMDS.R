@@ -108,7 +108,7 @@
         ities <- 2
     ## Fortran call -- must quoted because monoMDS has mixed case (or
     ## can be FIXED)
-    sol <- .Fortran("monoMDS", nobj = as.integer(nobj), nfix=as.integer(0),
+    sol <- .Fortran(F_monoMDS, nobj = as.integer(nobj), nfix=as.integer(0),
                  ndim = as.integer(k), ndis = as.integer(ndis),
                  ngrp = as.integer(ngrp), diss = as.double(dist),
                  iidx = as.integer(iidx), jidx = as.integer(jidx),
