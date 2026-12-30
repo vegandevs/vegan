@@ -8,7 +8,7 @@
 */
 
 /* .C calls */
-extern void C_stepacross(double *dist, int *n, double *toolong, int *trace);
+extern void stepacross(double *dist, int *n, double *toolong, int *trace);
 extern void dykstrapath(double *dist, int *n, double *toolong, int *trace, double *outval);
 extern void pnpoly(int *npol, double *xp, double *yp, int *np, double *x, double *y, int *c);
 extern void primtree(double *dist, double *toolong, int *n, double *val, int *dad);
@@ -40,7 +40,7 @@ extern void F77_NAME(monomds)(void *, void *, void *, void *, void *, void *, vo
 extern void F77_NAME(orderdata)(void *, void *, void *, void *);
 
 static const R_CMethodDef CEntries[] = {
-    {"C_stepacross", (DL_FUNC) &C_stepacross, 4},
+    {"C_stepacross", (DL_FUNC) &stepacross, 4},
     {"dykstrapath",  (DL_FUNC) &dykstrapath,  5},
     {"pnpoly",       (DL_FUNC) &pnpoly,       7},
     {"primtree",     (DL_FUNC) &primtree,     5},
