@@ -23,8 +23,8 @@ rareslope(x, sample)
     One-column or one-row matrix is treated as a vector.}
   \item{MARGIN}{Margin for which the index is computed. The argument is
     ignored with vector input.}
-  \item{sample}{Subsample size for rarefying community, either a single
-    value or a vector.}
+  \item{sample}{Subsample size for rarefying community. A single value
+    or a vector depending on the method (see Details for each method).}
   \item{se}{Estimate standard errors.}
   \item{step}{Step size for sample sizes in rarefaction curves.}
   \item{xlab, ylab}{Axis labels in plots of rarefaction curves.}
@@ -77,24 +77,24 @@ rareslope(x, sample)
   observed species will have sampling probability 1.
 
   Function \code{rarecurve} draws a rarefaction curve for each row of
-  the input data. The rarefaction curves are evaluated using the
-  interval of \code{step} sample sizes, always including 1 and total
-  sample size.  If \code{sample} is specified, a vertical line is
-  drawn at \code{sample} with horizontal lines for the rarefied
-  species richnesses.
+  the input data. The rarefaction curves are evaluated at \code{step}
+  intervals from 1 to total sample size.  If \code{sample} is specified,
+  a vertical line is drawn at \code{sample} with horizontal lines for
+  each rarefied species richness. Only one value of \code{sample} is
+  allowed.
 
   Function \code{rareslope} calculates the slope of \code{rarecurve}
   (derivative of \code{rarefy}) at given \code{sample} size; the
-  \code{sample} need not be an integer.
+  \code{sample} need not be an integer. If \code{sample} is a vector,
+  slopes are calculated for each sample size separately.
 
-  Rarefaction functions should be used for observed counts. If you
-  think it is necessary to use a multiplier to data, rarefy first and
-  then multiply. Removing rare species before rarefaction can also
-  give biased results. Observed count data normally include singletons
-  (species with count 1), and if these are missing, functions issue
-  warnings. These may be false positives, but it is recommended to
-  check that the observed counts are not multiplied or rare taxa are
-  not removed.
+  Rarefaction functions should be used for observed counts. If you think
+  it is necessary to use a multiplier to data, rarefy first and then
+  multiply. Removing rare species before rarefaction also gives biased
+  results. Observed count data normally include singletons (species with
+  count 1), and if these are missing, functions issue warnings. These
+  may be false positives, but it is recommended to check that the
+  observed counts are not multiplied or rare taxa are not removed.
 
 }
 
@@ -105,13 +105,18 @@ rareslope(x, sample)
   (\code{se}). If \code{sample} is a vector in \code{rarefy}, the
   function returns a matrix with a column for each \code{sample} size,
   and if \code{se = TRUE}, rarefied richness and its standard error are
-  on consecutive lines.
+  on consecutive lines. The result object has attribute \code{Subsample}
+  giving the used \code{sample} size(s).
+
+  Functions \code{rrarefy} and \code{drarefy} return matrices of the
+  same dimensions as the input. In \code{rrarefy} the entries are
+  rarefied random sample values, and in \code{drarefy} probabilities
+  that a taxon occurs in the rarefied sample. The result objects have
+  attribute \code{Subsample} giving the used \code{sample} size(s).
 
   Function \code{rarecurve} returns \code{\link{invisible}} list of
-  \code{rarefy} results corresponding each drawn curve. Alternatively,
-  with \code{tidy = TRUE} it returns a data frame that can be used in
-  \CRANpkg{ggplot2} graphics.
-}
+  \code{rarefy} results corresponding to each drawn curve.
+  Alternatively, with \code{tidy = TRUE} it returns a data frame.  }
 
 \references{
   Heck, K.L., van Belle, G. & Simberloff, D. (1975). Explicit
