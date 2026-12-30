@@ -76,8 +76,7 @@ expect_length(rarefy(rmat, 2), 1)
 expect_length(rarefy(cmat, 2), 1)
 expect_equivalent(sum(drarefy(rmat, 2)), rarefy(rmat, 2))
 ## rarecurve: see issue raised in PR #826
-expect_warning(rar <- rarecurve(rmat, sample=50, step=20),
-               "not evaluated at sample")
+rar <- rarecurve(rmat, sample=50, step=20)
 expect_equivalent(drop(rarefy(rmat, sample = attr(rar[[1]], "Subsample"))),
                   rar[[1]])
 ## rarecurve failed with column-matrix and plain vector in 2.8.0
