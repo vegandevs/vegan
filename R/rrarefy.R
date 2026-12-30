@@ -16,14 +16,20 @@
         x <- t(x)
     if (length(sample) > 1 && length(sample) != nrow(x))
         stop(gettextf(
-             "length of 'sample' and number of rows of 'x' do not match"))
-    sample <- rep(sample, length=nrow(x))
+            "length of 'sample' and number of rows of 'x' do not match"))
+    if (length(sample) == 1) {
+        sampleattr <- sample
+        sample <- rep(sample, length=nrow(x))
+    } else {
+        sampleattr <- sample
+    }
     ## warn if something cannot be rarefied
     if (any(rowSums(x) < sample))
         warning("some row sums < 'sample' and are not rarefied")
     for (i in 1:nrow(x)) {
         x[i,] <- .Call(do_rrarefy, x[i,], sample[i], PACKAGE = "vegan")
     }
+    attr(x, "Subsample") <- sampleattr
     x
 }
 
@@ -57,8 +63,10 @@
         sample <- min(x[1], J)
         1 - exp(lchoose(J - x[-1], sample) - lchoose(J, sample))
     }
-    if (length(dim(x)) > 1)
-        t(apply(cbind(sample, x), 1, dfun))
-    else
-        dfun(c(sample, x))
+    x <- if (length(dim(x)) > 1)
+             t(apply(cbind(sample, x), 1, dfun))
+         else
+             dfun(c(sample, x))
+    attr(x, "Subsample") <- sample
+    x
 }
