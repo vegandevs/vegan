@@ -256,7 +256,7 @@ perm <- shuffleSet(nrow(dune), 49)
 ## see help(ordConstrained)
 initWPCA <- function(Y, w) {
     Y <- as.matrix(Y)
-    Y <- .Call("do_wcentre", Y, w)
+    Y <- .Call(vegan:::do_wcentre, Y, w)
     attr(Y, "RW") <- w
     attr(Y, "METHOD") <- "WPCA"
     Y

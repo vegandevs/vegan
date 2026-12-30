@@ -70,7 +70,7 @@ static const R_CallMethodDef CallEntries[] = {
 };
 
 static const R_FortranMethodDef FortranEntries[] = {
-    {"monomds",   (DL_FUNC) &F77_NAME(monomds),   25},
+    {"F_monoMDS",   (DL_FUNC) &F77_NAME(monomds),   25},
     {NULL, NULL, 0}
 };
 
@@ -78,4 +78,5 @@ void R_init_vegan(DllInfo *dll)
 {
     R_registerRoutines(dll, CEntries, CallEntries, FortranEntries, NULL);
     R_useDynamicSymbols(dll, FALSE);
+    R_forceSymbols(dll, TRUE);
 }
