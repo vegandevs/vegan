@@ -64,7 +64,7 @@
     grad <- matrix(0,nrow=totn,ncol=ndim)
     grlast <- matrix(0,nrow=totn,ncol=ndim)
 
-    out <- .Fortran('monoMDS',
+    out <- .Fortran(F_monoMDS,
            nobj=as.integer(totn),
            nfix=as.integer(oldn),
            ndim=as.integer(ndim),
