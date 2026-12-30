@@ -27,8 +27,8 @@ rareslope(x, sample)
 
 - sample:
 
-  Subsample size for rarefying community, either a single value or a
-  vector.
+  Subsample size for rarefying community. A single value or a vector
+  depending on the method (see Details for each method).
 
 - se:
 
@@ -107,18 +107,18 @@ sampling probability 1.
 
 Function `rarecurve` draws a rarefaction curve for each row of the input
 data. The rarefaction curves are evaluated at `step` intervals from 1 to
-total sample size, including both extremes. If `sample` is specified, a
-vertical line is drawn at `sample` with horizontal lines for the
-rarefied species richnesses. A warning is issued if the rarefaction
-curves are not evaluated at `sample`, but the lines are based on
-interpolated values with the used `step`.
+total sample size. If `sample` is specified, a vertical line is drawn at
+`sample` with horizontal lines for each rarefied species richness. Only
+one value of `sample` is allowed.
 
 Function `rareslope` calculates the slope of `rarecurve` (derivative of
 `rarefy`) at given `sample` size; the `sample` need not be an integer.
+If `sample` is a vector, slopes are calculated for each sample size
+separately.
 
 Rarefaction functions should be used for observed counts. If you think
 it is necessary to use a multiplier to data, rarefy first and then
-multiply. Removing rare species before rarefaction can also give biased
+multiply. Removing rare species before rarefaction also gives biased
 results. Observed count data normally include singletons (species with
 count 1), and if these are missing, functions issue warnings. These may
 be false positives, but it is recommended to check that the observed
@@ -131,13 +131,19 @@ A vector of rarefied species richness values. With a single `sample` and
 richness (`S`) and its standard error (`se`). If `sample` is a vector in
 `rarefy`, the function returns a matrix with a column for each `sample`
 size, and if `se = TRUE`, rarefied richness and its standard error are
-on consecutive lines.
+on consecutive lines. The result object has attribute `Subsample` giving
+the used `sample` size(s).
+
+Functions `rrarefy` and `drarefy` return matrices of the same dimensions
+as the input. In `rrarefy` the entries are rarefied random sample
+values, and in `drarefy` probabilities that a taxon occurs in the
+rarefied sample. The result objects have attribute `Subsample` giving
+the used `sample` size(s).
 
 Function `rarecurve` returns
 [`invisible`](https://rdrr.io/r/base/invisible.html) list of `rarefy`
-results corresponding each drawn curve. Alternatively, with
-`tidy = TRUE` it returns a data frame that can be used in
-[ggplot2](https://CRAN.R-project.org/package=ggplot2) graphics.
+results corresponding to each drawn curve. Alternatively, with
+`tidy = TRUE` it returns a data frame.
 
 ## References
 
@@ -177,5 +183,4 @@ plot(S, Srare, xlab = "Observed No. of Species", ylab = "Rarefied No. of Species
 abline(0, 1)
 
 rarecurve(BCI, step = 20, sample = raremax, col = "blue", cex = 0.6)
-#> Warning: curves are not evaluated at sample = 340 with step = 20
 ```

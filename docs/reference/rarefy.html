@@ -63,8 +63,8 @@
     ignored with vector input.</p></dd>
 
   <dt id="arg-sample">sample<a class="anchor" aria-label="anchor" href="#arg-sample"></a></dt>
-<dd><p>Subsample size for rarefying community, either a single
-    value or a vector.</p></dd>
+<dd><p>Subsample size for rarefying community. A single value
+    or a vector depending on the method (see Details for each method).</p></dd>
 
   <dt id="arg-se">se<a class="anchor" aria-label="anchor" href="#arg-se"></a></dt>
 <dd><p>Estimate standard errors.</p></dd>
@@ -132,23 +132,21 @@
   observed species will have sampling probability 1.</p>
 <p>Function <code>rarecurve</code> draws a rarefaction curve for each row of
   the input data. The rarefaction curves are evaluated at <code>step</code>
-  intervals from 1 to total sample size, including both extremes.  If
-  <code>sample</code> is specified, a vertical line is drawn at
-  <code>sample</code> with horizontal lines for the rarefied species
-  richnesses. A warning is issued if the rarefaction curves are not
-  evaluated at <code>sample</code>, but the lines are based on interpolated
-  values with the used <code>step</code>.</p>
+  intervals from 1 to total sample size.  If <code>sample</code> is specified,
+  a vertical line is drawn at <code>sample</code> with horizontal lines for
+  each rarefied species richness. Only one value of <code>sample</code> is
+  allowed.</p>
 <p>Function <code>rareslope</code> calculates the slope of <code>rarecurve</code>
   (derivative of <code>rarefy</code>) at given <code>sample</code> size; the
-  <code>sample</code> need not be an integer.</p>
-<p>Rarefaction functions should be used for observed counts. If you
-  think it is necessary to use a multiplier to data, rarefy first and
-  then multiply. Removing rare species before rarefaction can also
-  give biased results. Observed count data normally include singletons
-  (species with count 1), and if these are missing, functions issue
-  warnings. These may be false positives, but it is recommended to
-  check that the observed counts are not multiplied or rare taxa are
-  not removed.</p>
+  <code>sample</code> need not be an integer. If <code>sample</code> is a vector,
+  slopes are calculated for each sample size separately.</p>
+<p>Rarefaction functions should be used for observed counts. If you think
+  it is necessary to use a multiplier to data, rarefy first and then
+  multiply. Removing rare species before rarefaction also gives biased
+  results. Observed count data normally include singletons (species with
+  count 1), and if these are missing, functions issue warnings. These
+  may be false positives, but it is recommended to check that the
+  observed counts are not multiplied or rare taxa are not removed.</p>
     </div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -158,11 +156,16 @@
   (<code>se</code>). If <code>sample</code> is a vector in <code>rarefy</code>, the
   function returns a matrix with a column for each <code>sample</code> size,
   and if <code>se = TRUE</code>, rarefied richness and its standard error are
-  on consecutive lines.</p>
+  on consecutive lines. The result object has attribute <code>Subsample</code>
+  giving the used <code>sample</code> size(s).</p>
+<p>Functions <code>rrarefy</code> and <code>drarefy</code> return matrices of the
+  same dimensions as the input. In <code>rrarefy</code> the entries are
+  rarefied random sample values, and in <code>drarefy</code> probabilities
+  that a taxon occurs in the rarefied sample. The result objects have
+  attribute <code>Subsample</code> giving the used <code>sample</code> size(s).</p>
 <p>Function <code>rarecurve</code> returns <code><a href="https://rdrr.io/r/base/invisible.html" class="external-link">invisible</a></code> list of
-  <code>rarefy</code> results corresponding each drawn curve. Alternatively,
-  with <code>tidy = TRUE</code> it returns a data frame that can be used in
-  <a href="https://CRAN.R-project.org/package=ggplot2" class="external-link"><span class="pkg">ggplot2</span></a> graphics.</p>
+  <code>rarefy</code> results corresponding to each drawn curve.
+  Alternatively, with <code>tidy = TRUE</code> it returns a data frame.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -198,7 +201,6 @@
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/abline.html" class="external-link">abline</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="rarefy-1.png" alt="" width="700" height="1133"></span>
 <span class="r-in"><span><span class="fu">rarecurve</span><span class="op">(</span><span class="va">BCI</span>, step <span class="op">=</span> <span class="fl">20</span>, sample <span class="op">=</span> <span class="va">raremax</span>, col <span class="op">=</span> <span class="st">"blue"</span>, cex <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>curves are not evaluated at sample = 340 with step = 20</span>
 <span class="r-plt img"><img src="rarefy-2.png" alt="" width="700" height="1133"></span>
 </code></pre></div>
     </div>
