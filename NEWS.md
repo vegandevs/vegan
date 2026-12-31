@@ -1,3 +1,58 @@
+# vegan 2.7-9
+
+## Maintenance
+
+* Passes CRAN additional tests and adapts to changes in CRAN
+  policy. For developers this means that functions in compiled code no
+  longer can be called with quoted names.
+
+* Compiled code is better adapted to link-time optimization. PR
+  [#824](https://github.com/vegandevs/vegan/pull/824).
+
+## New Features
+
+* `rrarefy` and `drarefy` return attribute `Subsample` (which can vary
+  among rows).
+
+* All diversity-related methods work with a single observation (unit)
+  and accept a vector input, and treat one-column and one-row matrices
+  as vectors. Most functions already did so, but now `rarecurve`,
+  `rareslope` and `specnumber` are consistent with those.
+
+## Bug Fixes
+
+* `permutest.betadisper` now permutes centred principal-coordinate
+  vectors and refits group centres and distances for the overall F test
+  and for each pairwise t test. Pairwise permutations use only the two
+  groups being compared. Previously, both tests permuted scalar values.
+  Constant distances now give a zero test statistic, and exhaustive
+  permutation designs that include the observed ordering count it once.
+  In `betadisper`, the tolerance for zero eigenvalues is now relative
+  to the largest eigenvalue so that distance units do not affect the
+  principal-coordinate axes retained.
+
+* Spatial-median fitting in `betadisper` and `ordispider` now handles
+  iterates that coincide with an observation. Previously, the optimiser
+  could stop at that observation even when it was not a spatial median.
+
+* User-supplied permutation matrices now carry a complete permutation
+  control object, retaining compatibility with both released and
+  development versions of **permute**.
+
+* Tied values were not adequately treated in permutations tests of
+  `simper` and pairwise test of `betadisper`.
+
+* `adonis2` could fail if with several environmental variables that
+  had several aliased factor levels. Issue
+  [#814](https://github.com/vegandevs/vegan/issues/814).
+
+* `adonis2` dropped model terms when the function was called with
+  explicit no-intercept model `adonis2(d ~ 0 + x +...)`. Issue
+  [#818](https://github.com/vegandevs/vegan/issues/818).
+
+* `dbrda` failed when constraints were given but were completely
+  aliased (partialled out) by conditions.
+
 # vegan 2.7-8
 
 ## Maintenance
