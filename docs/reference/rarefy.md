@@ -108,8 +108,10 @@ sampling probability 1.
 Function `rarecurve` draws a rarefaction curve for each row of the input
 data. The rarefaction curves are evaluated at `step` intervals from 1 to
 total sample size. If `sample` is specified, a vertical line is drawn at
-`sample` with horizontal lines for each rarefied species richness. Only
-one value of `sample` is allowed.
+`sample` with horizontal lines for each rarefied species richness. If
+the curves are not evaluated at `sample`, lines are based on
+interpolated values of the graph; for accurate numerical values, use
+`rarefy`. Only one value of `sample` is allowed.
 
 Function `rareslope` calculates the slope of `rarecurve` (derivative of
 `rarefy`) at given `sample` size; the `sample` need not be an integer.

@@ -134,8 +134,10 @@
   the input data. The rarefaction curves are evaluated at <code>step</code>
   intervals from 1 to total sample size.  If <code>sample</code> is specified,
   a vertical line is drawn at <code>sample</code> with horizontal lines for
-  each rarefied species richness. Only one value of <code>sample</code> is
-  allowed.</p>
+  each rarefied species richness. If the curves are not evaluated at
+  <code>sample</code>, lines are based on interpolated values of the graph;
+  for accurate numerical values, use <code>rarefy</code>. Only one value of
+  <code>sample</code> is allowed.</p>
 <p>Function <code>rareslope</code> calculates the slope of <code>rarecurve</code>
   (derivative of <code>rarefy</code>) at given <code>sample</code> size; the
   <code>sample</code> need not be an integer. If <code>sample</code> is a vector,
