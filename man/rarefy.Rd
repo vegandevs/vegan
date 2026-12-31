@@ -80,8 +80,10 @@ rareslope(x, sample)
   the input data. The rarefaction curves are evaluated at \code{step}
   intervals from 1 to total sample size.  If \code{sample} is specified,
   a vertical line is drawn at \code{sample} with horizontal lines for
-  each rarefied species richness. Only one value of \code{sample} is
-  allowed.
+  each rarefied species richness. If the curves are not evaluated at
+  \code{sample}, lines are based on interpolated values of the graph;
+  for accurate numerical values, use \code{rarefy}. Only one value of
+  \code{sample} is allowed.
 
   Function \code{rareslope} calculates the slope of \code{rarecurve}
   (derivative of \code{rarefy}) at given \code{sample} size; the
