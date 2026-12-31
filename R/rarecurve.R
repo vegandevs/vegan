@@ -10,7 +10,9 @@
     if (!isTRUE(all.equal(x, round(x))))
         stop("function accepts only integers (counts)")
     x <- round(x) # x may not be exact integer
-    ## should be observed counts
+    if (!missing(sample) && length(sample) > 1)
+        stop("only one value of 'sample' is allowed in the plot")
+     ## should be observed counts
     minobs <- min(x[x > 0])
     if (minobs > 1)
         warning(gettextf("most observed count data have counts 1, but smallest count is %d", minobs))
@@ -44,7 +46,7 @@
         drop(suppressWarnings(rarefy(x[i,], n)))
     })
     ## instead of plotting a rarecurve, return a "tidy" data frame and
-    ## the let the user figure out how to display the results
+    ## let the user figure out how to display the results
     if (tidy) {
         len <- sapply(out, length)
         nm <- rownames(x)
@@ -71,7 +73,7 @@
         N <- attr(out[[ln]], "Subsample")
         lines(N, out[[ln]], col = col[ln], lty = lty[ln], ...)
     }
-    ## label curves at their endpoitns
+    ## label curves at their endpoints
     if (label) {
         ordilabel(cbind(tot, S), labels=rownames(x), ...)
     }
