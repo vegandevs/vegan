@@ -1,5 +1,15 @@
 # vegan 2.8-0
 
+## Maintenance
+
+* Passes CRAN additional tests and adapts to changes in CRAN policy in
+  registration of compiled functions. For developers this means that
+  functions in compiled code no longer can be called with quoted
+  names.
+
+* Compiled code is better adapted to link-time optimization. PR
+  [#824](https://github.com/vegandevs/vegan/pull/824).
+
 ## New Functions
 
 * `influence.cca`: a new wrapper function to return `hatvalues`,
@@ -85,6 +95,15 @@
   [#752](https://github.com/vegandevs/vegan/issues/752). Earlier it
   was possible to use these only _via_ `hiersimu`.
 
+* `rrarefy` and `drarefy` return attribute `Subsample` (which can vary
+  among rows).
+
+* All diversity-related methods work with a single observation (unit)
+  and interpret vector input as a single observation. One-column and
+  one-row matrices are treated as vectors. Most functions already did
+  so, but now `rarecurve`, `rareslope` and `specnumber` are consistent
+  with those.
+
 ## Bug Fixes
 
 * `permutest.betadisper` now permutes centred principal-coordinate
@@ -104,6 +123,20 @@
 * User-supplied permutation matrices now carry a complete permutation
   control object, retaining compatibility with both released and
   development versions of **permute**.
+
+* Tied values were not adequately treated in permutations tests of
+  `simper` and pairwise test of `betadisper`.
+
+* `adonis2` could fail with very many environmental variables that had
+  aliased factor levels. Issue
+  [#814](https://github.com/vegandevs/vegan/issues/814).
+
+* `adonis2` dropped model terms when the function was called with
+  explicit no-intercept model `adonis2(d ~ 0 + x +...)`. Issue
+  [#818](https://github.com/vegandevs/vegan/issues/818).
+
+* `dbrda` failed when constraints were given but were completely
+  aliased (partialled out) by conditions.
 
 ## Deprecated, Defunct and Resurrected
 
