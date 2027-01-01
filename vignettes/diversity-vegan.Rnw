@@ -648,7 +648,7 @@ The variance of the first-order jackknife is based on the number of
 ``singletons'' $r$ (species occurring only once in the data) in sample
 plots \citep{SmithVanBelle84}:
 \begin{equation}
-\VAR(\hat f_0) = \left(\sum_{i=1}^N r_i^2 - \frac{f_1}{N}\right)
+\VAR(\hat f_0) = \left(\sum_{i=1}^N r_i^2 - \frac{f_1^2}{N}\right)
 \frac{N-1}{N} \,.
 \end{equation}
 Variance of the second-order jackknife is not evaluated in
