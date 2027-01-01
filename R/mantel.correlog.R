@@ -6,7 +6,6 @@
     r.type <- match.arg(r.type, c("pearson", "spearman", "kendall"))
     mult   <- match.arg(mult, c("sidak", p.adjust.methods))
 
-    epsilon <- .Machine$double.eps
     D.eco <- as.matrix(D.eco)
 
     ## Geographic distance matrix
@@ -55,17 +54,14 @@
 
     half.cl <- n.class %/% 2
 
-    ## Move the first breakpoint a little bit to the left
-    break.pts[1] <- break.pts[1] - epsilon
-
     ## Find the break points and the class indices
     class.ind <- break.pts[1:n.class] +
         (0.5*(break.pts[2:(n.class+1)]-break.pts[1:n.class]))
 
-    ## Create the matrix of distance classes
-    vec2 <- vector(length=n^2)
-    for(i in 1:n^2)
-        vec2[i] <- min( which(break.pts >= vec.DD[i]) ) - 1
+    ## Create the matrix of distance classes: the first class includes
+    ## its lower limit
+    vec2 <- findInterval(vec.DD, break.pts, left.open=TRUE,
+                         rightmost.closed=TRUE)
 
     ## Start assembling the vectors of results
     class.index <- NA
