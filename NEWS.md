@@ -2,9 +2,10 @@
 
 ## Maintenance
 
-* Passes CRAN additional tests and adapts to changes in CRAN
-  policy. For developers this means that functions in compiled code no
-  longer can be called with quoted names.
+* Passes CRAN additional tests and adapts to changes in CRAN policy in
+  registration of compiled functions. For developers this means that
+  functions in compiled code no longer can be called with quoted
+  names.
 
 * Compiled code is better adapted to link-time optimization. PR
   [#824](https://github.com/vegandevs/vegan/pull/824).
@@ -15,9 +16,10 @@
   among rows).
 
 * All diversity-related methods work with a single observation (unit)
-  and accept a vector input, and treat one-column and one-row matrices
-  as vectors. Most functions already did so, but now `rarecurve`,
-  `rareslope` and `specnumber` are consistent with those.
+  and interpret vector input as a single observation. One-column and
+  one-row matrices are treated as vectors. Most functions already did
+  so, but now `rarecurve`, `rareslope` and `specnumber` are consistent
+  with those.
 
 ## Bug Fixes
 
@@ -42,8 +44,8 @@
 * Tied values were not adequately treated in permutations tests of
   `simper` and pairwise test of `betadisper`.
 
-* `adonis2` could fail if with several environmental variables that
-  had several aliased factor levels. Issue
+* `adonis2` could fail with very many environmental variables that had
+  aliased factor levels. Issue
   [#814](https://github.com/vegandevs/vegan/issues/814).
 
 * `adonis2` dropped model terms when the function was called with
