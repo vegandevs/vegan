@@ -55,6 +55,9 @@
 * `dbrda` failed when constraints were given but were completely
   aliased (partialled out) by conditions.
 
+* `mantel.correlog` could drop the distances in the first class. PR
+  [#828](https://github.com/vegandevs/vegan/pull/828).
+
 # vegan 2.7-8
 
 ## Maintenance
