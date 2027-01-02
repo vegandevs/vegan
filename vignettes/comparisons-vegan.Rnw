@@ -1,0 +1,986 @@
+% -*- mode: noweb; noweb-default-code-mode: R-mode; -*-
+%\VignetteIndexEntry{Comparisons in constrained ordination}
+\documentclass[nojss]{jss}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{Sweave}
+
+\title{Comparisons in constrained ordination}
+\author{Vegan development team}
+\Plainauthor{Vegan development team}
+\Plaintitle{Comparisons in constrained ordination}
+\Shorttitle{Comparisons in constrained ordination}
+\Keywords{constrained ordination, contrasts, permutation tests,
+  pseudo-$F$, vegan}
+\Plainkeywords{constrained ordination, contrasts, permutation tests,
+  pseudo-F, vegan}
+\Address{Vegan development team\\
+  URL: \url{https://vegandevs.github.io/vegan/}}
+
+\Abstract{
+  Function \code{ordicomparisons()} specifies and tests focused comparisons
+  after fitting a constrained ordination model. Function
+  \code{ordicontrasts()} optionally displays the adjusted factor-level
+  profiles used to define custom contrasts.
+  The interface provides common sets of comparisons, user-written
+  comparisons, comparisons within interactions, joint tests,
+  adjustments for multiple testing, and control over the population to which
+  a comparison applies. Each question is tested using additional
+  constrained inertia and vegan's permutation pseudo-$F$ statistic.
+  This document introduces the interface without assuming knowledge of
+  contrast algebra. A technical description of the implementation is
+  given in the appendix.
+}
+
+\begin{document}
+
+\SweaveOpts{strip.white=true}
+<<echo=false>>=
+options(width = 72, digits = 4)
+options("prompt" = "> ", "continue" = "  ")
+@
+
+\begin{center}
+\footnotesize processed with vegan
+\Sexpr{packageDescription("vegan", field="Version")}
+in \Sexpr{R.version.string} on \today
+\end{center}
+
+\section{Comparing factor levels after fitting an ordination model}
+
+Consider the following RDA model fitted to the Dutch dune meadow data:
+
+<<zero-model>>=
+library("vegan")
+data(dune)
+data(dune.env)
+
+mod <- rda(dune ~ Management + A1, data = dune.env)
+@
+
+A permutation test of the \code{Management} term can tell us whether
+the factor is associated with variation in multivariate composition.
+It does not answer more focused questions such as ``does management
+type HF differ from BF?''. More generally, the marginal or term-wise
+tests previously available in vegan could not directly answer questions
+like ``does each treatment differ from the control?'' or ``does the
+treatment difference change between habitats?''
+
+This vignette describes the new function \code{ordicomparisons()}, which
+asks these questions after a model has been fitted with \code{rda()},
+\code{cca()}, \code{dbrda()}, or \code{capscale()}.
+
+The function changes the focal factor to the levels named in a
+comparison while retaining the rest of the fitted model. This matters
+when a model contains covariates, interactions, or transformed terms.
+The comparison is then tested with the same kind of permutation
+pseudo-$F$ statistic used elsewhere in vegan. It is not a test of an
+individual model \emph{coefficient}, and its result does not depend on the
+contrast coding used to fit the factor.
+
+The returned inertia, $R^2$, and pseudo-$F$ measure the magnitude of a
+difference, but not its direction. Consequently, reversing a
+comparison gives the same test. Inspect the community data, fitted
+values, or ordination scores when the ecological direction of a
+difference is also needed.
+
+Most examples use just 99 permutations to keep the vignette quick to
+build. More permutations should normally be used in an analysis. With
+99 permutations, the smallest attainable permutation $p$-value is
+0.01.
+
+\section{Pairwise comparisons of management types}
+
+We begin by returning to the model above: a redundancy analysis in which
+plant community composition is related to management type and the
+numeric variable \code{A1}.
+
+<<first-model>>=
+mod <- rda(dune ~ Management + A1, data = dune.env)
+
+# save a set of permutation indices for use throughout
+set.seed(2718)
+perm <- shuffleSet(nrow(dune), nset = 99)
+@
+
+The main interface is \code{ordicomparisons()}. The \code{variable}
+argument names the factor whose levels we want to compare. By default,
+the function tests every pair of levels, accounting for the other model
+terms.
+
+<<first-pairwise>>=
+pw <- ordicomparisons(mod, "Management", permutations = perm)
+pw
+@
+
+We can inspect the profiles with \code{ordicontrasts()}. Each row
+represents the fitted community composition for one management type.
+Since there are several species, there is no single response estimate
+to display. We combine rows to form a contrast.
+
+<<first-profiles>>=
+sc <- ordicontrasts(mod, "Management")
+sc
+@
+
+In the \code{Profile} column, \code{b1} identifies BF and \code{b2} identifies HF.
+\code{Averaged over: A1} means that we use the same 20 observed values
+of \code{A1} for each management type. For example, we compare HF and
+BF by averaging the predictions for each over all 20 sites and taking
+the difference. In this additive model, the effect of \code{A1} cancels,
+so we get the same difference at any fixed value of \code{A1}.
+\code{N.reference} counts the rows used in the average.
+\code{Extrapolated} flags numeric values outside the overall range of
+each predictor in the fitted data.
+
+In the \code{pw} results, each row is a separate test. The columns have
+the following meanings:
+
+\begin{itemize}
+  \item \code{Comparison} identifies the factor levels being compared.
+  \item \code{Df} is the number of independent dimensions in the
+    comparison. An ordinary pairwise comparison has one degree of
+    freedom.
+  \item \code{Inertia} is the variation attributed to this comparison,
+    after accounting for the other differences allowed under the null
+    hypothesis.
+  \item \code{R2} is that inertia as a proportion of the total inertia
+    in the response.
+  \item \code{F} is the observed pseudo-$F$ statistic.
+  \item \code{N.Perm} and \code{Pr(>F)} give the number of permutations
+    and the permutation $p$-value.
+\end{itemize}
+
+The tests share the supplied permutation matrix, which makes an analysis
+reproducible. Each has its own null model, which allows the other fitted
+effects while assuming the requested difference is zero. They should
+therefore be regarded as separate tests.
+
+To see the observed statistics without running a permutation test, use
+\code{permutations = 0}. If no permutations are performed, \code{N.Perm}
+is zero and both raw and adjusted $p$-values are \code{NA}.
+
+\section{Pairwise, reference, and other built-in comparisons}
+
+The \code{comparison} argument to \code{ordicomparisons()} selects a
+ready-made set of comparisons. Table \ref{tab:recipes} summarises the
+available choices. The order of the fitted factor levels matters for
+consecutive, reference, Helmert, and polynomial comparisons. We can
+check that order with \code{levels(sc\$Management)}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{ll}
+\toprule
+Value & Question represented \\
+\midrule
+\code{"pairwise"} & Every pair of levels \\
+\code{"sequential"}, \code{"consecutive"} & Each level versus the preceding level \\
+\code{"reference"} & Every other level versus a reference \\
+\code{"trt.vs.ctrl"} & Every treatment versus the control level \\
+\code{"deviation"}, \code{"effect"} & Each level versus the equal-weight level mean \\
+\code{"helmert"} & Successive Helmert comparisons \\
+\code{"poly"} & Linear and higher polynomial patterns across levels \\
+\bottomrule
+\end{tabular}
+\caption{Built-in comparisons. Names on the same row are equivalent.}
+\label{tab:recipes}
+\end{table}
+
+There are no reverse variants of these built-in comparisons. Reversing a comparison
+does not change its inertia, pseudo-$F$, or permutation $p$-value. When
+the displayed direction is important, write the desired character
+comparison explicitly.
+
+For example, all management types can be compared with BF:
+
+<<reference>>=
+ordicomparisons(mod, "Management", comparison = "reference",
+            reference = "BF", permutations = perm)
+@
+
+If the wording of the study identifies a control, \code{"trt.vs.ctrl"}
+expresses the same family of questions. By default, the first fitted
+factor level is the control. Here BF is the first level of
+\code{Management}. If we had used \code{relevel(Management, "HF")} in
+the formula, HF would be the control. In either case we would pass
+\code{"Management"} to \code{ordicomparisons()}. Use \code{reference}
+to choose a different control for a single call.
+
+<<control>>=
+ordicomparisons(mod, "Management", comparison = "trt.vs.ctrl",
+            permutations = perm)
+@
+
+Consecutive comparisons are useful when levels have a meaningful
+ordering.
+
+<<consecutive>>=
+ordicomparisons(mod, "Management", comparison = "sequential",
+            permutations = perm)
+@
+
+Helmert and polynomial comparisons use the definitions in base R. Polynomial
+comparisons are usually meaningful only when the factor levels really
+describe an ordered progression. They operate on equally spaced level
+positions; they do not infer numerical spacing from level labels.
+
+\section{Specifying comparisons with equations or numeric weights}
+
+Write each comparison as a separate character string. Factor-level
+names stand for their adjusted profiles. We test whether the specified
+difference is zero, so \code{"HF - BF"} and \code{"HF - BF = 0"} give
+the same test.
+
+<<specific>>=
+specific <- ordicomparisons(
+    mod, "Management",
+    comparison = c(
+        "HF - BF = 0",
+        "(NM + SF) / 2 - BF = 0"
+    ),
+    permutations = perm)
+specific
+@
+
+The second row compares BF with the average of NM and SF. You can use
+parentheses, addition, subtraction, unary signs, and multiplication or
+division by numeric constants. Enclose level names such as \code{high dose},
+\code{A-B} or \code{10} in backticks. Expressions cannot call R functions.
+
+Names can make the output easier to read.
+
+<<named-specific>>=
+ordicomparisons(
+    mod, "Management",
+    comparison = c(
+        HF_vs_BF = "HF - BF = 0",
+        managed_mean_vs_BF = "(NM + SF) / 2 - BF = 0"
+    ),
+    permutations = perm)
+@
+
+You can instead supply numeric weights. A named numeric vector
+defines one comparison and a matrix defines one comparison per row.
+Supply one finite weight for every fitted factor level. The weights
+in each row must sum to zero. Multiplying all weights in a row by the
+same nonzero constant leaves the test unchanged.
+
+<<numeric-comparisons>>=
+cmat <- rbind(
+    HF_vs_BF = c(BF = -1, HF = 1, NM = 0, SF = 0),
+    managed_mean_vs_BF = c(BF = -1, HF = 0, NM = 0.5, SF = 0.5)
+)
+ordicomparisons(mod, "Management", comparison = cmat,
+            permutations = perm)
+@
+
+A named list may mix individual character and numeric specifications.
+This can be convenient when a program constructs the comparisons one at
+a time.
+
+<<list-comparisons>>=
+clist <- list(
+    HF_vs_BF = "HF - BF = 0",
+    SF_vs_NM = c(BF = 0, HF = 0, NM = -1, SF = 1)
+)
+ordicomparisons(mod, "Management", comparison = clist,
+            permutations = perm)
+@
+
+\section{Comparing rows of the contrast table}
+
+Use the identifiers in the \code{Profile} column. If a factor level is
+called \code{b1}, then \code{b1} refers to that level and the first row
+may be labelled \code{.b1}. In \code{sc}, \code{"b2 - b1 = 0"} compares
+HF with BF.
+
+<<profile-pair>>=
+ordicomparisons(sc, comparison = "b2 - b1 = 0",
+            permutations = perm)
+@
+
+The notation is especially helpful for more involved questions. This
+compares BF with the average of the third and fourth displayed
+profiles:
+
+<<profile-average>>=
+ordicomparisons(sc, comparison = "(b3 + b4) / 2 - b1 = 0",
+            permutations = perm)
+@
+
+These identifiers do not refer to model coefficients, previously
+calculated comparisons, inertia values, or pseudo-$F$ statistics. The
+expression defines a difference between the profiles, and the function
+then tests that difference with a pseudo-$F$ statistic.
+
+\subsection{Testing comparisons together and adjusting p-values}
+
+To test whether species composition differs among the four management
+types after accounting for \code{A1}, we compare HF, NM and SF with BF
+and test the three differences together.
+Writing \code{"BF = HF = NM = SF"} would put several comparisons in one
+string, which \code{ordicomparisons()} rejects. We can specify all three
+differences with \code{"trt.vs.ctrl"} and request one test with
+\code{joint = TRUE}.
+
+<<joint>>=
+ordicomparisons(mod, "Management", comparison = "trt.vs.ctrl",
+            reference = "BF", joint = TRUE,
+            permutations = perm)
+@
+
+The three independent differences give the numerator of the pseudo-$F$
+statistic three degrees of freedom. We need separate comparisons to
+identify which management types differ. Comparisons that
+can be obtained by combining the others do not add degrees of freedom.
+For example, C--B can be obtained by subtracting B--A from C--A, so
+the three pairwise comparisons among A, B, and C give a joint test with
+two degrees of freedom. The function determines this number automatically.
+
+For separate tests we can adjust the $p$-values with any method
+accepted by \code{p.adjust()}. Here we use Holm's method for the six
+pairwise comparisons among management types.
+
+<<adjust>>=
+ordicomparisons(mod, "Management", comparison = "pairwise",
+            adjust = "holm", permutations = perm)
+@
+
+All rows returned by one call form a single family for adjustment.
+This includes every group defined by \code{by} and every entry in a
+list of comparisons, even when the list mixes comparisons within groups
+with comparisons between groups. The adjustment leaves the pseudo-$F$
+statistics and raw $p$-values unchanged. Adjustments based on the largest
+statistic across tests are unavailable because the separate comparisons
+generally have different null models.
+
+\section{Comparisons in models with interactions}
+
+When the model contains an interaction, a difference between treatment
+levels may depend on the interacting variable. We use a small unbalanced
+example with three treatments in two habitats. The response has six
+species, and blocks will later be used to restrict permutations.
+
+<<interaction-data>>=
+set.seed(42)
+idat <- expand.grid(
+    block = factor(seq_len(8)),
+    habitat = factor(c("grass", "heath")),
+    treatment = factor(c("control", "low", "high"),
+                       levels = c("control", "low", "high"))
+)
+idat <- subset(idat, !(block %in% c("7", "8") & habitat == "heath"))
+iY <- matrix(rpois(nrow(idat) * 6, lambda = 5), ncol = 6)
+iY[, 1] <- iY[, 1] + 3 * (idat$treatment == "high")
+iY[, 2] <- iY[, 2] + 3 * (idat$habitat == "heath")
+iY[, 3] <- iY[, 3] +
+    4 * (idat$treatment == "high" & idat$habitat == "heath")
+imod <- rda(iY ~ treatment * habitat, data = idat)
+
+set.seed(314)
+iper <- shuffleSet(nrow(idat), nset = 99,
+                   control = how(blocks = idat$block))
+@
+
+By default, \code{newdata = NULL} asks what the fitted response would be
+if every observation had received each treatment in turn, while its
+other variables kept their observed values. It then averages over
+those observations. The
+following result is therefore an average treatment comparison over the
+observed habitats:
+
+<<interaction-average>>=
+ordicomparisons(imod, "treatment", comparison = "trt.vs.ctrl",
+            reference = "control", permutations = iper)
+@
+
+The \code{by} argument instead constructs treatment profiles within
+each habitat. These rows make the simple effects and their ordering
+visible before a test is specified.
+
+<<interaction-by>>=
+isc <- ordicontrasts(imod, "treatment", by = "habitat")
+isc
+@
+
+Here \code{Averaged over: none} means that we hold habitat fixed in
+each profile. We can now compare the high treatment with the control
+in each habitat and use Holm's method to adjust the two $p$-values
+together.
+
+<<interaction-by-comparisons>>=
+ordicomparisons(isc, "high - control", adjust = "holm",
+                permutations = iper)
+@
+
+With \code{joint = TRUE}, we test both differences together. The
+null hypothesis is that the high treatment and control have the
+same mean species composition in each habitat.
+
+<<interaction-by-joint>>=
+ordicomparisons(isc, "high - control", joint = TRUE,
+                permutations = iper)
+@
+
+The joint test has two degrees of freedom and one $p$-value. To find
+out whether the treatment effect differs between habitats, we need
+the difference-in-differences comparison below.
+
+If we fitted \code{iY ~ treatment + habitat}, the treatment difference
+would be the same in both habitats. With \code{by = "habitat"}, we
+would get two rows for the same test. Both rows would count when
+adjusting $p$-values. Omit \code{by} to report the comparison once.
+
+You can name several columns in \code{by}. Each combination of their
+values in the reference data defines a group.
+
+To compare both treatments with the control in heath alone, we supply
+one row of \code{newdata} and keep the fitted factor levels.
+
+<<interaction-newdata>>=
+heath <- data.frame(
+    habitat = factor("heath", levels = levels(idat$habitat))
+)
+heath.sc <- ordicontrasts(imod, "treatment", newdata = heath)
+ordicomparisons(heath.sc, "trt.vs.ctrl", permutations = iper)
+@
+
+To change the reference data, groups or weights, call
+\code{ordicontrasts()} again or supply the fitted model and the new
+settings to \code{ordicomparisons()}. With several rows in \code{newdata},
+use \code{by} to average within groups.
+
+We can also specify the two simple effects using the \code{Profile}
+column of \code{isc}. The difference between high and control is
+\code{b3 - b1} in grass and \code{b6 - b4} in heath.
+
+<<two-simple-effects>>=
+ordicomparisons(isc,
+            comparison = c(grass = "b3 - b1 = 0",
+                           heath = "b6 - b4 = 0"),
+            permutations = iper)
+@
+
+We can now test whether the high treatment has the same effect in both habitats.
+
+<<difference-in-differences>>=
+ordicomparisons(isc,
+            comparison = "(b6 - b4) - (b3 - b1) = 0",
+            permutations = iper)
+@
+
+Use separate list entries to combine level names and profile identifiers
+in one call. For example, putting \code{"high - control"} and the
+difference-in-differences expression in a list gives three tests.
+Holm's method would adjust all three $p$-values together. A joint test
+would have two degrees of freedom because the third comparison is the
+difference between the first two.
+
+The same approach extends to interactions among three or more variables:
+use \code{by} or \code{newdata} to specify the combinations of the other
+variables at which treatment levels should be compared, then compare
+the resulting simple effects.
+
+\section{Choosing values for the other model variables}
+
+When the treatment effect varies with another predictor, we can average
+the fitted differences over a set of observations or compare treatments
+at one chosen value.
+
+\begin{center}
+\small
+\begin{tabular}{p{0.23\textwidth}p{0.29\textwidth}p{0.37\textwidth}}
+\toprule
+Option & Categorical variables & Numeric variables \\
+\midrule
+\code{NULL} & Retain their observed values and frequencies &
+  Retain their observed values \\
+\code{"balanced"} & Use every level combination with equal weight &
+  Fix at their arithmetic means \\
+\code{"mean"} & Fix at their most frequent levels (modes) &
+  Fix at their arithmetic means \\
+\code{data.frame(...)} & Use the values and frequencies supplied by the user &
+  Use the values supplied by the user \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+With \code{NULL}, we average over the observations used to fit the model.
+The model saves their predictor values, so editing the original data
+frame later does not change this average. Refit older models that did
+not save these values.
+
+If you supply a data frame in \code{newdata}, include all the predictors
+in the constraints except the factor being compared. For example, to
+compare treatments in \code{imod}, supply \code{habitat} even if you
+already have an object called \code{habitat} in your workspace.
+
+Grass is the more frequent habitat, so \code{newdata = "mean"} gives
+the treatment comparison in grass alone. The default comparison
+averages over both habitats, giving grass a weight of $24/42$ and
+heath a weight of $18/42$.
+
+<<mean-grid>>=
+mean.sc <- ordicontrasts(imod, "treatment", newdata = "mean")
+mean.sc
+ordicomparisons(mean.sc, comparison = "b3 - b1 = 0",
+            permutations = iper)
+@
+
+With \code{"mean"}, we calculate means and modes within each observed
+group. For ties, we use the first tied level in the fitted factor's level order.
+
+The balanced grid gives grass and heath equal weight.
+
+<<balanced-grid>>=
+balanced.sc <- ordicontrasts(imod, "treatment", newdata = "balanced")
+balanced.sc
+ordicomparisons(balanced.sc, comparison = "b3 - b1 = 0",
+            permutations = iper)
+@
+
+With \code{by = c("block", "habitat")}, both \code{NULL} and
+\code{"mean"} give the 14 groups we observed. With \code{"balanced"},
+we group the rows of the full grid. This gives 16 groups, including
+heath in blocks 7 and 8, where we sampled only grass.
+
+The balanced grid fixes numeric variables at their overall means.
+If \code{block} were numeric, \code{by = "block"} would give just one
+group at 4.07. Using a factor keeps the blocks separate.
+
+For \code{wts}, supply finite, non-negative weights or name a weight
+column in \code{newdata}. Each group needs at least one positive weight
+because we normalise weights within groups. Here we use the 14 observed
+combinations and give each heath site twice the weight of each grass site.
+
+<<weighted>>=
+ipop <- unique(idat[c("block", "habitat")])
+ipop$sampling_weight <- ifelse(ipop$habitat == "heath", 2, 1)
+weighted.sc <- ordicontrasts(imod, "treatment", newdata = ipop,
+                               wts = "sampling_weight")
+weighted.sc
+ordicomparisons(weighted.sc, comparison = "b3 - b1 = 0",
+            permutations = iper)
+@
+
+The weights control only averaging of fitted profiles. They are not
+observation weights in the fitted ordination model.
+
+We now allow the relationship between species composition and the
+thickness of the A1 soil horizon to vary with management. We use
+\code{by = "A1"} to get separate profiles at two thicknesses.
+
+<<numeric-setting>>=
+xmod <- rda(dune ~ Management * A1, data = dune.env)
+sapply(split(dune.env$A1, dune.env$Management), range)
+at <- ordicontrasts(xmod, "Management", by = "A1",
+                    newdata = data.frame(A1 = c(5, 12.5)))
+as.data.frame(at)
+@
+
+\code{Extrapolated} is \code{TRUE} at 12.5 because the largest observed
+value is 11.5. At 5 the flag is \code{FALSE} for every management type.
+Yet the BF sites span only 3.3 to 3.5, so predicting at 5 extends the
+BF line well beyond the data for BF.
+
+\code{ordicontrasts()} checks each numeric predictor separately across
+all sites. Check how much the predictor ranges overlap across treatments.
+Even when every value is in range, you may be extrapolating if you
+combine values that never occurred together. The check also misses
+unobserved combinations of factor levels.
+
+For a straight line, averaging fitted values gives the fitted value
+at the mean. What happens when the relationship is curved? We fit a
+separate quadratic curve for each land use. First we compare pastures
+and hayfields over all 20 observed thicknesses. Then we compare them
+at the mean thickness of 4.85.
+
+<<fitted-transformations>>=
+pmod <- rda(dune ~ Use * poly(A1, 2, simple = TRUE), data = dune.env)
+ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
+               permutations = perm)
+ordicomparisons(pmod, "Use", comparison = "Pasture - Hayfield",
+               newdata = "mean", permutations = perm)
+@
+
+To see why the tests differ, write each quadratic in terms of thickness
+and its square. Averaging over sites uses the mean of the squared
+thicknesses (28.034). At the mean thickness we use the square of the
+mean ($4.85^2 = 23.5225$).
+The first comparison also relies on extrapolation. It includes a
+thickness of 11.5, although the largest values for pastures and
+hayfields are 9.3 and 6.3.
+
+We can evaluate both curves at a single value of \code{A1} because the
+model saved the coefficients used by \code{poly()}, even with
+\code{simple = TRUE}. Similarly, \code{as.numeric(scale(A1))} uses
+the centre and scale calculated before applying \code{subset}.
+
+\section{Accounting for other variables and restricting permutations}
+
+With \code{Condition(Moisture)}, we account for differences in soil
+moisture in every comparison of management types.
+
+<<cca-condition>>=
+cmod <- cca(dune ~ Management + Condition(Moisture), data = dune.env)
+ordicomparisons(cmod, "Management", comparison = "reference",
+            reference = "BF", permutations = perm)
+@
+
+Neither \code{Condition()} nor \code{by} restricts permutations.
+For example, \code{by = "habitat"} gives separate treatment comparisons
+in grass and heath, but we can still exchange observations between
+habitats.
+
+Use \code{strata} to restrict permutations to observations in the same
+block. If you supply a permutation matrix, specify the blocks when you
+generate the matrix. For example, we used \code{how(blocks = idat$block)}
+to generate \code{iper}. To reuse it, supply
+\code{permutations = iper} and omit \code{strata}. Also omit
+\code{strata} when you supply a \code{how()} object that specifies
+blocks or contains stored permutations.
+
+The \code{parallel} argument is passed to \code{permutest.cca()}. At
+present, comparisons are processed one after another. If parallel
+processing is requested, it applies to the permutations within each
+test. An integer gives the number of workers; an existing socket
+cluster may also be supplied. Tests run serially by default, unless
+the user has changed the \code{mc.cores} option.
+
+\subsection{Choosing an appropriate permutation design}
+
+Suppose we randomly assigned treatments A and B to plots within each of
+three sites. We measured plant cover on two plots per treatment at each
+site. The four plots at each site appear in the order A, A, B, B.
+
+<<site-trial>>=
+trial <- expand.grid(plot = 1:2, treatment = c("A", "B"),
+                     site = factor(1:3))
+cover <- c(1, 2, 4, 5, 4, 2, 7, 5, 3, 7, 2, 5)
+fit <- rda(cover ~ treatment * site, data = trial)
+@
+
+At site 1, mean cover is 4.5 for B and 1.5 for A. Could this difference
+of 3 have arisen by chance? Suppose we move site 2 or site 3 into the
+place of site 1, keeping the plots in their original order.
+
+<<rotate-sites,eval=false>>=
+rotate <- rbind(c(5:12, 1:4), c(9:12, 1:8))
+result <- ordicomparisons(fit, "treatment", by = "site",
+                          permutations = rotate)
+attr(result, "rank.loss")
+@
+
+For the comparison at site 1, we first account for treatment differences
+at sites 2 and 3. At each of those sites the mean residual is now zero
+for both A and B. Moving the residuals to site 1 keeps the A plots
+together and the B plots together. The difference is therefore always
+zero. We learn nothing about how much it might vary by chance.
+
+The same problem arises at all three sites. The function issues a
+warning and reports the observed $F$ statistics with \code{NA}
+$p$-values. The \code{complete} column of \code{attr(result, "rank.loss")}
+records both permutations for each site.
+
+We randomised treatments within sites, so we should permute plots within sites.
+
+<<shuffle-plots>>=
+set.seed(42)
+ordicomparisons(fit, "treatment", by = "site", permutations = 99,
+                strata = trial$site)
+@
+
+In a joint test for two sites, we might still be able to estimate the
+treatment difference at just one site after permutation. The
+\code{partial} column counts such cases. When the function reports a
+$p$-value, it uses all permutations. Check the permutation design before
+interpreting the result. Adjustment for multiple testing includes all
+requested comparisons and leaves missing $p$-values as \code{NA}.
+
+\section{Comparisons for CCA, distance-based RDA, and PERMANOVA}
+
+RDA expresses inertia as variance and CCA uses chi-square inertia.
+Distance-based RDA calculates inertia from squared dissimilarities. Here
+we compare management types using Bray--Curtis dissimilarities.
+The tests concern community composition as a whole. They do not
+estimate changes in the abundance of individual species.
+
+<<dbrda>>=
+dmod <- dbrda(dune ~ Management + A1, data = dune.env,
+              distance = "bray")
+ordicomparisons(dmod, "Management", comparison = "reference",
+            reference = "BF", permutations = perm)
+@
+
+By default, \code{adonis2()} returns an ANOVA table. Use
+\code{return = "model"} to retain the fitted model for comparisons.
+This uses more memory but also lets us extract fitted dissimilarities
+and calculate adjusted $R^2$. For ordination plots or tests of
+individual axes, use \code{dbrda()}.
+
+<<adonis-model>>=
+afit <- adonis2(dune ~ Management + A1, data = dune.env,
+                method = "bray", return = "model")
+ordicomparisons(afit, "Management", comparison = "trt.vs.ctrl",
+            reference = "BF", permutations = perm)
+@
+
+The two tables agree here. When the largest dissimilarity is at least
+4, \code{dbrda()} rescales the distances. For example, with Euclidean
+distances on these 20 sites, \code{dbrda()} would report $1/19$ of the
+inertia from \code{adonis2()}. The scale factor cancels in $R^2$ and
+pseudo-$F$.
+
+Both methods include negative eigenvalues when calculating inertia.
+With non-Euclidean dissimilarities, the inertia for a comparison can
+be negative or exceed the total inertia. In these cases $R^2$ falls
+outside the range from zero to one. \code{capscale()} uses only axes
+with positive eigenvalues. Their sum (\code{RealTotal}) is the
+denominator of $R^2$ for each comparison.
+
+\subsection{Restricting permutations for a retained model}
+
+With \code{return = "model"}, \code{adonis2()} fits the model without
+running a test. Test settings do not carry over. Specify the permutation
+design for each test. To reuse \code{perm} for an overall test, call
+\code{anova(afit, permutations = perm)}.
+
+In the treatment experiment, we compare the high treatment with the
+control in each habitat and permute observations within blocks.
+
+<<adonis-blocks>>=
+ifit <- adonis2(iY ~ treatment * habitat, data = idat,
+                method = "bray", return = "model")
+set.seed(314)
+ordicomparisons(ifit, "treatment", comparison = "high - control",
+                by = "habitat", permutations = 99, strata = idat$block)
+@
+
+We get one row per habitat because we used \code{by = "habitat"}.
+With \code{strata = idat$block}, \code{free} means that we can exchange
+observations within each block, including between grass and heath.
+
+\section{Requesting comparisons through ANOVA}
+
+You can also request these comparisons through \code{anova()} using
+\code{by = "contrast"}. This uses the same calculations as
+\code{ordicomparisons()} and returns the results in an ANOVA table:
+
+<<anova-bridge>>=
+(tab <- anova(mod, by = "contrast", variable = "Management",
+              comparison = "reference", reference = "BF",
+              permutations = perm))
+@
+
+Use \code{permustats(tab)\$permutations} to extract the permuted
+pseudo-$F$ statistics. Each of the 99 rows gives the results for one
+permutation of the sites. For each comparison (column), we permute
+residuals from a different model. At a given value of \code{A1}, we
+assume equal means for HF and BF in the first test, NM and BF in the
+second, and SF and BF in the third. With \code{joint = TRUE}, we test
+all three differences together and get a single column.
+
+In \code{anova()}, \code{by} selects the type of test. To name a
+grouping variable, as in \code{by = "habitat"}, call
+\code{ordicomparisons()} directly. Use \code{ordicontrasts()} to inspect
+the profiles before writing custom expressions.
+
+With \code{by = "onedf"}, \code{anova()} tests the columns produced
+by the factor coding in sequence. The meaning of those tests therefore
+depends on the coding you choose.
+
+\section{Current limitations and result attributes}
+
+These comparisons use the ordinary pseudo-$F$ statistic. The modified-$F$
+option available in \code{adonis2()} and \code{anova.cca()} supports
+overall group tests; it does not yet support these contrast-specific tests.
+
+Fit the model with a formula and supply the predictors in \code{data}.
+Even when you supply \code{newdata}, \code{ordicontrasts()} needs the
+predictor values saved in the fitted model. Refit the model if these
+are missing.
+
+The original data frame is needed only for additional columns.
+For example, we fitted \code{imod} without \code{block}. To group by
+block, \code{ordicontrasts()} looks up \code{block} in \code{idat}
+and checks that the fitted rows and predictor values still match.
+With \code{newdata = NULL}, it can also look up a weight column this
+way. If the check fails or the data frame is unavailable, supply the
+extra columns along with the other predictors in \code{newdata}.
+
+If any constraint is redundant after accounting for the other
+constraints and any \code{Condition()} terms, the constraint matrix
+is \emph{aliased}. In that case, \code{ordicontrasts()} cannot construct
+profiles even if the requested difference is estimable. For example,
+if we include \code{A1} twice under different names in the management
+model, we must remove the duplicate before comparing management types.
+
+Name one focal factor in \code{variable}. The data must include enough
+observations of the relevant factor levels and their combinations to
+estimate the requested differences. Each character string specifies
+one linear comparison with a null value of zero. You cannot test
+ratios, other nonlinear functions, inequalities or equivalence regions.
+
+We can inspect the attributes of \code{pw} to check the permutation
+design and the profiles used in the comparisons.
+
+<<attributes>>=
+names(attributes(pw))
+attr(pw, "control")
+attr(pw, "extrapolation")
+attr(pw, "contrasts")
+@
+
+The \code{contrasts} attribute contains the \code{ordicontrasts()} object
+used to define the comparisons, including its reference profiles and
+averaging settings. Its \code{Profile} column identifies the displayed
+rows, and its \code{profile.matrix} attribute retains their model-matrix
+representation. The \code{comparison.matrices} attribute of the test
+result contains these rows under \code{profiles} and the rows defining
+the tested differences under \code{comparisons}. When inspecting these
+matrices, remember that column names can repeat. In \code{y ~ g + gB},
+for example, both the indicator for level B of factor \code{g} and the
+numeric predictor \code{gB} can have the name \code{gB}. Use column
+positions to distinguish them.
+
+\appendix
+\section{How the comparison tests are calculated}
+
+This appendix describes why the tests are invariant to the coding of a
+factor and how the requested differences define a restricted model.
+The coefficients below describe the fitted model mathematically;
+individual coefficients are not reported or tested.
+
+\subsection{Defining the hypothesis to be tested}
+
+For RDA, write the fitted model as $Y=XB+Z\Gamma+E$, where $X$ contains
+the constraints, $Z$ contains any original conditioning variables, and
+$E$ contains the errors. The intercept is handled separately.
+
+For each factor level $\ell$, \code{ordicontrasts()} builds model-matrix
+rows at that level, keeping the other variables at their reference
+values $v_i$. Its averaged row is
+\[
+  r_\ell^\mathsf{T}=\sum_i w_i x(\ell,v_i)^\mathsf{T},
+  \qquad \sum_i w_i=1.
+\]
+Weights sum to one within each \code{by} group. We apply fitted
+transformations such as \code{poly()} and \code{scale()} before averaging.
+The result can differ from evaluating the model at the predictor means.
+
+Put these rows into $R$. Each row of $A$ contains the weights for one
+comparison between profiles. Before multiplying by $R$, we divide each
+nonzero row of $A$ by its largest absolute weight to give $\tilde A$.
+The \code{comparisons} component of \code{comparison.matrices}
+stores the resulting rows of $L$, where
+\[
+  L=\tilde A R, \qquad H_0:LB=0.
+\]
+For example, $(-2,1,1,0)$ becomes $(-1,0.5,0.5,0)$. Both rows compare
+the average of the second and third profiles with the first. Rescaling
+leaves the null hypothesis and the test unchanged. The \code{comparison}
+attribute retains the original specification.
+
+In \code{y ~ group:x}, the groups share an intercept. If \code{x}
+averages to zero, the fitted group means coincide whatever the slopes.
+The comparison has rank zero. We account for rounding in both $R$ and
+$L$ so that numerical noise cannot turn this comparison into a slope test.
+
+For a change of coding represented by an invertible matrix $T$,
+$X^\ast=XT$, $R^\ast=RT$,
+$L^\ast=LT$, and $B^\ast=T^{-1}B$. Hence $L^\ast B^\ast=LB$:
+the hypothesis is unchanged. Intercept shifts introduced by recoding
+also cancel because the comparison weights sum to zero.
+
+\subsection{Separating the requested difference from other model effects}
+
+The fitted QR decomposition gives $X_\perp=Q_X S$ for the centred
+constraints after removing the original conditions. Here $Q_X$ has
+orthonormal columns and $S$ is triangular. Columns of $L$ are placed in
+the same order as the constraints in the decomposition. Writing
+$C=SB$ gives $X_\perp B=Q_X C$, so the hypothesis is
+$(LS^{-1})C=0$. The code computes $S^{-\mathsf{T}}L^\mathsf{T}$ with
+a triangular solve.
+
+A second QR decomposition separates these coordinates into tested
+directions $M$ and null directions $N$. The columns of $N$ satisfy
+$LS^{-1}N=0$. The test conditions on $Z$ and $Q_X N$, and uses
+$Q_X M$ as the tested directions. These two spaces are orthogonal in
+observation space. The tested space is therefore the same under
+equivalent codings, including when its columns are passed to the
+permutation test.
+
+Together the spaces span the full fitted design. The residual inertia
+and degrees of freedom therefore remain those of the full model.
+Let $q$ be the number of tested directions and $df_E$ the residual
+degrees of freedom.
+If $I_{E,0}$ and $I_{E,1}$ are the restricted- and full-model residual
+inertias, the contrast inertia and statistic are
+
+\[
+  I_L=I_{E,0}-I_{E,1}, \qquad
+  F=\frac{I_L/q}{I_{E,1}/df_E}.
+\]
+For one-response RDA, this is the usual partial $F$ statistic, although
+its permutation $p$-value need not equal the parametric $p$-value.
+
+The code projects the transformed response from \code{ordiYbar()}
+directly onto the tested and residual spaces to calculate their inertias.
+The degrees of freedom come from the design. A contrast with zero
+inertia can be tested if the model has residual inertia.
+CCA uses row masses (row totals divided by the
+overall total) to define the projections and uses chi-square inertia.
+These masses are distinct from the averaging weights above.
+
+For \code{dbrda()} and \code{adonis2()}, let $D$ contain the
+dissimilarities after any square-root transformation and additive
+correction. If the largest of these is at least 4, \code{dbrda()}
+divides every entry of $D$ by $\sqrt{n-1}$, where $n$ is the number
+of observations used to fit the model. \code{adonis2()} omits this
+step. Inertia is the trace of the relevant fitted or residual part of
+$G=-\tfrac12 HD^{(2)}H$, where $H$ centres the rows and columns and
+$D^{(2)}$ contains the squares of the resulting dissimilarities.
+For \code{capscale()}, any rescaling precedes the additive correction.
+We apply the RDA calculations to the principal coordinates with
+positive eigenvalues.
+
+\subsection{Calculating the permutation p-value}
+
+With \code{model = "reduced"}, we permute the residuals and predictors of
+the restricted model together, along with the row masses in CCA.
+For \code{dbrda()} and \code{adonis2()}, we permute both rows and columns
+of the residual matrix. When $q=1$ and the restricted model includes
+other effects, we save work by applying the inverse permutation to the
+tested column. For example, if the permutation moves the residual from
+plot 3 to plot 1, we move the value in that column from plot 1 to plot 3.
+
+The rank after each permutation is the number of independent
+contrasts we can still estimate. A comparison of rank zero contributes
+zero inertia. If the rank is always zero, the $p$-value is unavailable.
+Otherwise, with $K > 0$ permutations,
+\[
+  p=\frac{1+\#\{F^{(b)}\geq F_{obs}\}}{1+K}.
+\]
+Small residuals amplify rounding errors in $F$. The test counts a tie
+when both inertias match their observed values to numerical precision
+and residual inertia retains its sign.
+Null-model errors must be exchangeable under the permutations allowed
+by the design, for example within blocks. Estimating other effects can
+make residual-permutation tests inexact \citep{Winkler2014}.
+
+Separate comparisons share a permutation matrix and each has its own
+restricted model. With \code{joint = TRUE}, we test all rows of $L$
+together using their joint rank. Expressions combine rows of $L$ before
+testing. Only linear comparisons with a zero null are supported.
+
+\begin{thebibliography}{1}
+\bibitem[Winkler et al.(2014)]{Winkler2014}
+Winkler AM, Ridgway GR, Webster MA, Smith SM, Nichols TE (2014).
+``Permutation inference for the general linear model.''
+\emph{NeuroImage}, \textbf{92}, 381--397.
+\url{https://doi.org/10.1016/j.neuroimage.2014.01.060}.
+\end{thebibliography}
+
+\end{document}

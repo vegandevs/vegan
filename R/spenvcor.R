@@ -1,6 +1,8 @@
 `spenvcor` <-
     function (object)
 {
+    if (inherits(object, "adonis2_fit"))
+        .adonisNoAxes()
     if (is.null(object$CCA))
         stop("needs results from constrained ordination")
     u <- object$CCA$u

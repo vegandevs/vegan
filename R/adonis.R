@@ -3,13 +3,23 @@
              sqrt.dist = FALSE, add = FALSE, by = NULL,
              parallel = getOption("mc.cores"), na.action = na.fail,
              strata = NULL, ..., permustat = c("pseudo-F", "modified-F"),
-             groups = NULL)
+             groups = NULL, return = c("anova", "model"))
 {
-    permustat <- match.arg(permustat)
-    group.expr <- substitute(groups)
-    ## Do not force 'groups' here: like formula variables, it may exist only
-    ## in 'data' and must be evaluated in that environment below.
-    groups.missing <- missing(groups) || identical(group.expr, quote(NULL))
+    return <- match.arg(return)
+    if (return == "model") {
+        unused <- intersect(names(match.call()),
+                            c("permutations", "by", "parallel", "strata",
+                              "permustat", "groups"))
+        if (length(unused))
+            warning("with 'return = \"model\"', adonis2() does not use ",
+                    paste(sQuote(unused), collapse = ", "),
+                    ". Supply these arguments when testing the model.",
+                    call. = FALSE)
+    } else {
+        permustat <- match.arg(permustat)
+        if (!is.null(by))
+            by <- match.arg(by, c("terms", "margin", "onedf"))
+    }
     ## handle missing data
     if (missing(data))
         data <- parent.frame()
@@ -17,9 +27,6 @@
         data <- eval(match.call()$data, parent.frame(),
                      enclos = environment(formula))
     formula <- formula(terms(formula, data = data))
-    ## we accept only by = "terms", "margin", "onedf" or NULL
-    if (!is.null(by))
-        by <- match.arg(by, c("terms", "margin", "onedf"))
     ## evaluate lhs
     lhs <- eval(formula[[2]], envir = parent.frame(),
                 enclos = environment(formula))
@@ -29,6 +36,7 @@
         lhs <- as.dist(lhs)
     if (!inherits(lhs, "dist"))
         lhs <- vegdist(as.matrix(lhs), method=method, ...)
+    inertia <- attr(lhs, "method")
     nobs.response <- attr(lhs, "Size")
     ## evaluate terms like in dbrda
     d <- ordiParseFormula(formula = formula,
@@ -39,8 +47,10 @@
     if (is.null(d$Y))
         stop("needs explanatory variables on the right-hand-side")
     lhs <- d$X
-    if (permustat == "modified-F") {
-        if (groups.missing) {
+    if (return == "anova" && permustat == "modified-F") {
+        ## Like formula variables, groups may exist only in data.
+        group.expr <- substitute(groups)
+        if (missing(groups) || identical(group.expr, quote(NULL))) {
             mf <- d$modelframe
             if (ncol(mf) != 1L ||
                 !(is.factor(mf[[1L]]) || is.character(mf[[1L]])))
@@ -64,6 +74,7 @@
         lhs <- sqrt(lhs)
     if (is.logical(add) && add)
         add <- "lingoes"
+    ac <- 0
     if (is.character(add)) {
         add <- match.arg(add, c("lingoes", "cailliez"))
         if (add == "lingoes") {
@@ -79,13 +90,23 @@
             diag(lhs) <- 0
     }
     sol <- adonis0(lhs, d$Y, d$Z)
-    sol$formula <- match.call()
+    sol$call <- match.call()
     sol$terms <- d$terms
-    sol$terminfo <- ordiTerminfo(d, data)
-    ## Handle untestable models before generating permutations.
-    if (sol$CA$rank < 0L) # is this possible? in which way?
+    sol$terminfo <- ordiTerminfo(d, if (return == "model") data)
+    if (!is.null(d$na.action))
+        sol$na.action <- d$na.action
+    if (sol$CA$rank < 0L)
         stop("the centered model matrix leaves negative residual degrees of freedom",
              call. = FALSE)
+    if (return == "model") {
+        sol$formula <- sol$call$formula <- formula(d$terms, width.cutoff = 500)
+        sol$method <- "adonis2"
+        sol$sqrt.dist <- sqrt.dist
+        sol$inertia <- inertstring(inertia, sqrt.dist, sol$adjust, ac, add)
+        class(sol) <- c("adonis2_fit", "dbrda", "rda", "cca")
+        return(sol)
+    }
+    ## Handle untestable models before generating permutations.
     if (sol$CA$rank == 0L || is.null(sol$CCA)) {
         permutations <- 0
     }
@@ -106,6 +127,48 @@
     out
 }
 
+`print.adonis2_fit` <-
+    function(x, ...)
+{
+    cat("\nRetained adonis2 model\n\n")
+    writeLines(strwrap(pasteCall(x$formula, prefix = "Model:"),
+                       width = getOption("width")))
+    cat("Inertia:", x$inertia, "\n")
+    invisible(x)
+}
+
+update.adonis2_fit <- function(object, formula., ..., evaluate = TRUE)
+{
+    ## For formula-only updates the response and data can be local to
+    ## the original fit. Evaluate new arguments in the caller as usual.
+    if (!evaluate || ...length())
+        return(NextMethod())
+    eval(NextMethod(evaluate = FALSE), environment(formula(object)))
+}
+
+## adonis0 computes projections but does not calculate ordination axes.
+.adonisNoAxes <- function()
+    stop("retained adonis2 models have no ordination scores or eigenvalues. ",
+         "Use dbrda() for analyses that require ordination axes.", call. = FALSE)
+
+scores.adonis2_fit <- eigenvals.adonis2_fit <- screeplot.adonis2_fit <-
+    function(x, ...) .adonisNoAxes()
+
+coef.adonis2_fit <- calibrate.adonis2_fit <- goodness.adonis2_fit <-
+    stressplot.adonis2_fit <- function(object, ...) .adonisNoAxes()
+
+`sppscores<-.adonis2_fit` <- function(object, value) .adonisNoAxes()
+
+predict.adonis2_fit <-
+    function(object, newdata, type = c("response", "lc", "wa", "working"),
+             rank = "full", model = c("CCA", "CA"), ...)
+{
+    type <- match.arg(type)
+    if (!missing(newdata) || rank != "full" || type %in% c("lc", "wa"))
+        .adonisNoAxes()
+    fitted(object, model = match.arg(model), type = type)
+}
+
 ## adonis0 does the same as ordConstrained, except ordination
 `adonis0` <-
     function(lhs, X, Z)
@@ -121,11 +184,11 @@
     if (!is.null(Z) && ncol(Z)) {
         Z <- scale(Z, scale = FALSE)
         QZ <- qr(Z)
+        pCCA <- list(rank = QZ$rank,
+                     tot.chi = sum(diag(qr.fitted(QZ, G))),
+                     QR = QZ)
         G <- qr.resid(QZ, G)
         G <- qr.resid(QZ, t(G))
-        pCCA <- list(rank = QZ$rank,
-                     tot.chi = rowSums(qr.fitted(QZ, G)),
-                     QR = QZ)
     } else {
         pCCA <- NULL
     }
@@ -159,7 +222,6 @@
         CCA <- NULL # empty model
     ## collect data for the residuals
     CA <- list(rank = nrow(lhs) - max(qrhs$rank, 0) - 1,
-               u = matrix(0, nrow = nrow(lhs)),
                tot.chi = sum(diag(Gres)))
     ## all together
     if (!is.null(pCCA))

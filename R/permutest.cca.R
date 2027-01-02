@@ -11,6 +11,12 @@ permutest.default <- function(x, ...)
               permustat = c("pseudo-F", "modified-F"), groups = NULL)
 {
     permustat <- match.arg(permustat)
+    if (inherits(x, "adonis2_fit")) {
+        if (first)
+            .adonisNoAxes()
+        if (!is.null(x$formula))
+            x$call <- x$formula
+    }
     if (permustat == "modified-F") {
         if (inherits(x, "capscale"))
             stop("'permustat = \"modified-F\"' is not available for capscale")
@@ -46,6 +52,8 @@ permutest.default <- function(x, ...)
     isCCA <- !is.null(w)
     isPartial <- !is.null(x$pCCA) && x$pCCA$rank > 0   # handle conditions
     isDB <- inherits(x, c("dbrda")) # only dbrda is distance-based
+    ## The inverse permutation in do_getF requires reduced-model residuals.
+    isComparison <- isTRUE(x$comparison) && model == "reduced"
     if (permustat == "modified-F") {
         if (!is.null(by))
             stop("'by' must be NULL with 'permustat = \"modified-F\"'")
@@ -107,7 +115,7 @@ permutest.default <- function(x, ...)
                     group.size = group.info$size,
                     group.dispersion = observed$dispersion,
                     dispersion.coefficients = observed$coefficients,
-                    nperm = nperm, method = x$method, first = FALSE,
+                    nperm = nperm, method = x$method, inertia = x$inertia, first = FALSE,
                     termlabels = "Model")
         sol$Random.seed <- attr(permutations, "seed")
         sol$control <- attr(permutations, "control")
@@ -127,11 +135,11 @@ permutest.default <- function(x, ...)
         if (!is.matrix(indx))
             indx <- matrix(indx, nrow = 1)
         out <- .Call(do_getF, indx, E, Q, QZ, effects, w, first, isPartial,
-                     isCCA, isDB, PACKAGE = "vegan")
+                     isCCA, isDB, isComparison, PACKAGE = "vegan")
         p <- length(effects)
-        if (!isPartial && !first)
-            out[, p + 1] <- Chi.tot - rowSums(out[,seq_len(p), drop=FALSE])
         if (p > 1) {
+            if (!isPartial && !first)
+                out[, p + 1] <- Chi.tot - rowSums(out[,seq_len(p), drop=FALSE])
             if (by == "terms")
                 out[, seq_len(p)] <- sweep(out[, seq_len(p), drop = FALSE],
                                            2, q, "/")
@@ -214,8 +222,18 @@ permutest.default <- function(x, ...)
     }
     ## Set up
     Chi.xz <- x$CA$tot.chi
+    r <- nrow(Q$qr) - Q$rank - 1
+    ## Small fitted or residual axes can be missing from the eigensums.
+    ## In that case use the full QR spaces as in the permutations.
+    ## Comparisons already use these projections.
+    if (!first && length(effects) == 1L && !isComparison && x$CA$rank > 0 &&
+        (x$CCA$rank < q || x$CA$rank < min(r, ncol(x$Ybar)))) {
+        inertia <- qrInertia(Q, x$Ybar, isDB)
+        if (is.null(by))
+            Chi.z[] <- sum(inertia[Q$rank - q + seq_len(q)])
+        Chi.xz <- sum(inertia[seq.int(Q$rank + 1L, nrow(Q$qr))])
+    }
     names(Chi.xz) <- "Residual"
-    r <- nobs(x) - Q$rank - 1
     if (model == "full")
         Chi.tot <- Chi.xz
     else Chi.tot <- Chi.z + Chi.xz
@@ -289,7 +307,24 @@ permutest.default <- function(x, ...)
     } else {
         num <- tmp[,1]
         den <- tmp[,2]
-        F.perm <- tmp[,3, drop=FALSE]
+        ## For comparisons do_getF also returns the rank before the
+        ## F column, so it travels with the statistics in parallel runs.
+        F.perm <- tmp[, ncol(tmp), drop = FALSE]
+        ## A small residual amplifies round-off in F. Use the observed
+        ## values when both inertias agree to projection precision.
+        if (nperm && !first && is.finite(F.0)) {
+            ## Allow for rounding in both projections. dbRDA uses signed
+            ## traces, whereas a norm s perturbed by e changes its square
+            ## by at most e * (2*s + e).
+            err <- 2 * N * .Machine$double.eps * norm(x$Ybar, "F")
+            tol <- if (isDB) rep(err, 2L) else
+                err * (2 * sqrt(c(Chi.z, Chi.xz)) + err)
+            tied <- abs(num - Chi.z) <= tol[1L] &
+                abs(den - Chi.xz) <= tol[2L] & sign(den) == sign(Chi.xz)
+            num[tied] <- Chi.z
+            den[tied] <- Chi.xz
+            F.perm[tied] <- F.0
+        }
     }
     Call <- match.call()
     Call[[1]] <- as.name("permutest")
@@ -298,6 +333,8 @@ permutest.default <- function(x, ...)
                 num = num, den = den, df = c(q, r), nperm = nperm,
                 method = x$method, inertia = x$inertia, first = first,
                 termlabels = termlabs)
+    if (isComparison)
+        sol$perm.rank <- tmp[, 3L]
     sol$Random.seed <- attr(permutations, "seed")
     sol$control <- attr(permutations, "control")
     if (!missing(strata)) {
@@ -306,4 +343,11 @@ permutest.default <- function(x, ...)
     }
     class(sol) <- "permutest.cca"
     sol
+}
+
+## Inertia along the QR directions, in the same order as in do_getF.
+qrInertia <- function(Q, Y, isDB)
+{
+    qty <- qr.qty(Q, Y)
+    if (isDB) diag(qr.qty(Q, t(qty))) else rowSums(qty^2)
 }

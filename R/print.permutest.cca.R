@@ -5,8 +5,10 @@
     cat("\nPermutation test for", x$method, "under", x$model, "model", "\n\n")
     if (identical(x$permustat, "modified-F"))
         cat("Modified pseudo-F allowing heterogeneous dispersions\n\n")
+    else if (identical(x$method, "adonis2"))
+        cat("Ordinary pseudo-F statistic\n\n")
     if (x$nperm > 0)
-        cat(howHead(x$control), "\n")
+        cat(howHead(x$control, nperm = x$nperm), "\n")
     else
         cat("Number of permutations: 0\n")
     writeLines(strwrap(pasteCall(x$testcall, prefix = "Model:")))
@@ -17,6 +19,8 @@
     cat("Permutation test for ")
     if (x$first)
         cat("first constrained eigenvalue\n")
+    else if (identical(x$method, "adonis2") && length(x$df) <= 2)
+        cat("all model terms together\n")
     else if (length(x$df) <= 2)
         cat("all constrained eigenvalues\n")
     else

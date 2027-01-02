@@ -1,6 +1,6 @@
 ### Make a compact summary of permutations. This copies Gav Simpson's
 ### permute:::print.how, but only displays non-default choices in how().
-`howHead` <- function(x, ...)
+`howHead` <- function(x, ..., nperm = getNperm(x))
 {
     ## print nothing is this not 'how'
     if (is.null(x) || !inherits(x, "how"))
@@ -46,5 +46,5 @@
         head <- paste0(head, sprintf(ngettext(nc, " %d column",
                                              " %d columns"), nc))
     }
-    paste0(head, "\nNumber of permutations: ", getNperm(x),  "\n")
+    paste0(head, "\nNumber of permutations: ", nperm, "\n")
 }

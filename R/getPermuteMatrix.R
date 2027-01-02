@@ -21,7 +21,7 @@
     }
     ## now 'perm' is either a how() or a matrix
     if (inherits(perm, "how")) {
-        if (getNperm(perm) > 0) {
+        if (getNperm(perm) > 0 || getComplete(perm)) {
             perm <- shuffleSet(N, control = perm)
         } else {     # no permutations: return 0-row matrix
             perm <- structure(matrix(0L, 0L, N),

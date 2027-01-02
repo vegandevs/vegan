@@ -50,6 +50,13 @@ RsquareAdj(x, ...)
   \eqn{R^2}{R-squared} values are available only for
   \code{\link{gaussian}} models in \code{\link{glm}}.
 
+  For \code{\link{capscale}} models, total inertia is the sum of the
+  positive eigenvalues from principal coordinates analysis. In partial
+  models, \code{RsquareAdj} uses this same total to calculate the
+  proportions of inertia explained by the constraints and by the
+  conditioning variables. For \code{\link{dbrda}} models, total inertia
+  includes negative eigenvalues.
+
   The adjusted, \eqn{R^2}{R-squared} of \code{cca} is computed using a
   permutation approach developed by Peres-Neto et al. (2006). By
   default 1000 permutations are used.

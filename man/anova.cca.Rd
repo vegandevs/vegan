@@ -37,17 +37,23 @@ permutest(x, ...)
 
   \item{object}{One or several result objects from \code{\link{cca}},
     \code{\link{rda}}, \code{\link{dbrda}} or
-    \code{\link{capscale}}. For a single object, a test specified in
+    \code{\link{capscale}}. You can also use models retained with
+    \code{\link{adonis2}} and \code{return = "model"}. Specify the
+    permutation design and test statistic when you call \code{anova}.
+    Retained models have no ordination axes, so \code{by = "axis"} and
+    \code{first = TRUE} are unavailable. For a single object, a test specified in
     \code{by} or an overall test is given. If there are several result
     objects, they should be nested, and they are compared against
     previous model in the order of nestedness. }
 
-  \item{x}{A single ordination result object.}
+  \item{x}{A single ordination result or retained \code{adonis2} model.}
 
   \item{permutations}{a list of control values for the permutations
     as returned by the function \code{\link[permute]{how}}, or the
     number of permutations required, or a permutation matrix where each
-    row gives the permuted indices.}
+    row gives the permuted indices. With \code{by = "contrast"},
+    use \code{permutations = 0} to calculate the observed statistics
+    without a permutation test. The p-values are then \code{NA}.}
 
   \item{by}{The default (\code{NULL}) performs overall test for the
     model. In \code{permutest} and \code{anova} you can set \code{by =
@@ -58,7 +64,18 @@ permutest(x, ...)
     term analysed in a model with all other variables), and \code{by =
     "axis"} for each constrained axis. Choices \code{"terms"} and
     \code{"margin"} can be used only with models fitted with
-    formula. \code{by} cannot be used together with \code{first = TRUE}.}
+    formula. In \code{anova}, \code{by = "contrast"} calls
+    \code{\link{ordicomparisons}} using arguments supplied through \code{\dots}
+    and returns an ANOVA table. Grouping values appear in the row labels,
+    and adjusted p-values are included when requested. If the effect
+    of interest is confounded with other model effects in every
+    permutation, the p-value is \code{NA}. See \code{\link{ordicomparisons}}
+    for an example and details of the \code{rank.loss} attribute.
+    This option requires a reduced-model permutation test with
+    \code{permustat = "pseudo-F"}. Omit \code{first}, \code{cutoff},
+    \code{scope} and \code{groups} when using \code{by = "contrast"}.
+    \code{by} cannot be used together with
+    \code{first = TRUE}.}
 
   \item{model}{Permutation model: \code{model="direct"} permutes
     community data, \code{model="reduced"} permutes residuals
@@ -69,12 +86,13 @@ permutest(x, ...)
   \item{parallel}{Use parallel processing with the given number of
     cores.}
 
-  \item{strata}{An integer vector or factor specifying the strata for
-    permutation. If supplied, observations are permuted only within
-    the specified strata. It is an error to use this when
-    \code{permutations} is a matrix, or a \code{\link[permute]{how}}
-    defines \code{blocks}. This is a legacy argument: it is better to
-    use \code{permutations = how(\dots, blocks)} instead. }
+  \item{strata}{An integer vector or factor identifying the stratum of
+    each observation. Observations are permuted within strata. For new
+    analyses, specify the blocks in \code{\link[permute]{how}} instead.
+    When supplying a permutation matrix, generate permutations within blocks
+    and omit \code{strata}. With \code{by = "contrast"}, it is an
+    error to supply \code{strata} with a matrix or a \code{how} object
+    that specifies blocks or contains stored permutations.}
 
   \item{cutoff}{Only effective with \code{by="axis"} where stops
     permutations after an axis equals or exceeds the \code{cutoff}
@@ -108,11 +126,17 @@ permutest(x, ...)
     must be in the same order as the observations used to fit the model.
     See Details for the supported models.}
 
-  \item{\dots}{Parameters passed to other functions.  \code{anova.cca}
-    passes all arguments to \code{permutest.cca}. In \code{anova} with
+  \item{\dots}{Parameters passed to other functions. For the overall
+    permutation test, \code{anova.cca} passes additional arguments to
+    \code{permutest.cca}. In \code{anova} with
     \code{by = "axis"} you can use argument \code{cutoff} (defaults
     \code{1}) which stops permutations after exceeding the given
-    level. }
+    level. With \code{by = "contrast"}, arguments in \code{\dots} are
+    passed to \code{ordicomparisons}, including \code{variable},
+    \code{comparison}, \code{reference}, \code{newdata}, \code{joint},
+    \code{adjust} and \code{wts}. To name a grouping variable with
+    \code{by}, call \code{\link{ordicomparisons}} directly. Use
+    \code{\link{ordicontrasts}} to inspect the profiles before testing. }
 }
 
 \details{
@@ -241,6 +265,14 @@ permutest(x, ...)
   result also records \code{permustat}, \code{groups}, group sizes and
   observed dispersions, the modified denominator, its effective degrees
   of freedom, and the permuted modified pseudo-\eqn{F} values.
+
+  With \code{by = "contrast"}, \code{F.perm} has one row per permutation
+  and one column per row of the ANOVA table, in the same order. A joint
+  test has one column. Separate comparisons use the same permutations
+  of the observations, but each comparison generally uses residuals
+  from a different reduced model. Use \code{\link{permustats}} to
+  extract the observed and permuted statistics. If no permutations
+  were performed, the table has no \code{F.perm} attribute.
 }
 
 \references{

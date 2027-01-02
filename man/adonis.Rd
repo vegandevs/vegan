@@ -15,7 +15,7 @@ adonis2(formula, data, permutations = 999, method = "bray",
     sqrt.dist = FALSE, add = FALSE, by = NULL,
     parallel = getOption("mc.cores"), na.action = na.fail,
     strata = NULL, ..., permustat = c("pseudo-F", "modified-F"),
-    groups = NULL)
+    groups = NULL, return = c("anova", "model"))
 }
 
 \arguments{
@@ -86,6 +86,9 @@ adonis2(formula, data, permutations = 999, method = "bray",
     factors and all their interactions, supply a factor identifying each
     combination of factor levels, for example \code{interaction(A, B)}
     for the model \code{Y ~ A * B}. See Details for the supported models.}
+  \item{return}{Return the usual permutation ANOVA table, or retain the
+    fitted distance model with \code{return = "model"} to run tests
+    later with \code{\link{anova.cca}} or \code{\link{ordicomparisons}}.}
 
   \item{\dots}{Other arguments passed to \code{\link{vegdist}}.}
 }
@@ -102,6 +105,18 @@ negative eigenvalues. The \code{adonis2} tests are identical to
 \code{\link{anova.cca}} of \code{\link{dbrda}}. With Euclidean
 distances, the tests are also identical to \code{\link{anova.cca}} of
 \code{\link{rda}}.
+
+With \code{return = "model"}, \code{adonis2} fits the model without
+running a permutation test. It warns if you supply \code{permutations},
+\code{by}, \code{parallel}, \code{strata}, \code{permustat} or
+\code{groups}. These arguments do not set defaults for later tests.
+Specify the permutation design each time you run a test. For example,
+to restrict permutations to plots within sites, use
+\code{anova(fit, permutations = how(blocks = site))}.
+For a modified pseudo-\eqn{F} test, specify both
+\code{permustat = "modified-F"} and \code{groups} in \code{anova},
+even for a single factor. Comparisons with \code{ordicomparisons}
+always use the ordinary pseudo-\eqn{F} statistic.
 
 With \code{permustat = "modified-F"}, the modified pseudo-\eqn{F}
 statistic of Anderson et al. (2017) compares all groups in a one-way
@@ -171,11 +186,26 @@ in the \pkg{ade4} package) for both crossed and nested factors.
 
 \value{
 
-  The function returns an \code{\link{anova.cca}} result object with a
+  With \code{return = "anova"}, the function returns an
+  \code{\link{anova.cca}} result object with a
   new column for partial \eqn{R^2}{R-squared}: This is the proportion
   of sum of squares from the total, and in marginal models
   (\code{by = "margin"}) the \eqn{R^2}{R-squared} terms do not add up to
   1.
+
+  With \code{return = "model"}, the function returns an object of
+  class \code{"adonis2_fit"} that inherits from \code{"dbrda"},
+  \code{"rda"}, and \code{"cca"}. You can extract the fitted formula,
+  update the model, calculate \code{\link{RsquareAdj}} and obtain
+  fitted and residual dissimilarities with \code{fitted} and
+  \code{residuals}. With non-Euclidean dissimilarities, some squared
+  distances can be negative. Taking their square roots gives \code{NaN}.
+  Use \code{type = "working"} to extract the corresponding centred
+  matrices.
+
+  A retained model has no ordination scores or eigenvalues. Use
+  \code{\link{dbrda}} if you need to plot the ordination, predict
+  scores, or test individual axes.
 
 }
 
@@ -224,7 +254,7 @@ Ecology and Evolution}, 3, 89--101.
 
 \author{Martin Henry H. Stevens and Jari Oksanen.}
 
-\seealso{ \code{\link{mrpp}}, \code{\link{anosim}},
+\seealso{ \code{\link{ordicomparisons}}, \code{\link{mrpp}}, \code{\link{anosim}},
   \code{\link{mantel}}, \code{\link{varpart}}. }
 \examples{
 data(dune)
@@ -261,6 +291,11 @@ with(dat, ordispider(mod, field, lty=3, col="red", label = TRUE))
 adonis2(Y ~ NO3, data = dat, permutations = 199)
 ## Correct with strata
 with(dat, adonis2(Y ~ NO3, data = dat, permutations = 199, strata = field))
+
+## Retain the fitted distance model for post-fit comparisons
+afit <- adonis2(dune ~ Management, data = dune.env, return = "model")
+ordicomparisons(afit, "Management", comparison = "reference",
+            reference = "BF", permutations = 99)
 }
 
 \keyword{multivariate }

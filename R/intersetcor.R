@@ -1,6 +1,8 @@
 `intersetcor` <-
     function(object)
 {
+    if (inherits(object, "adonis2_fit"))
+        .adonisNoAxes()
     if (!inherits(object, "cca"))
         stop("can be used only with objects inheriting from 'cca'")
     if (is.null(object$CCA) || !object$CCA$rank)
