@@ -65,7 +65,7 @@
             jf <- table(rowSums(X[, freq == 1, drop = FALSE] >
                                 0))
             var.jack1[is] <- (sum(as.numeric(names(jf))^2 * jf) -
-                              a1/n) * (n - 1)/n
+                              a1^2/n) * (n - 1)/n
         } else {
             var.jack1[is] <- 0
         }
